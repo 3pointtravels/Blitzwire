@@ -13,6 +13,11 @@
 html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.mu{display:flex;align-items:center;justify-content:center;gap:18px;padding:6px 16px 16px}
+.mu div{text-align:center;flex:1;opacity:.75}.mu div.w{opacity:1}.mu small{display:block;font-size:12px;color:var(--mut,#9a9aa5);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;margin-inline:auto}
+.mu b{font-size:38px;font-weight:800;letter-spacing:-.02em}.mu div.w b{color:#3ddc84}.mu i{font-style:normal;opacity:.5;font-size:13px}
+.more{padding:4px 14px 16px}
+.pts.up{color:#3ddc84}
 </style>
 </head>
 <body>
@@ -246,7 +251,7 @@ const SNAP_FINALS=[['SF',31,'LAC',21],['SEA',25,'PHI',17],['CHI',28,'BUF',34],['
 let games=MATCHUPS.map((m,i)=>({id:i,a:m[0],h:m[1],pl:{a:{QB:mkName(),RB:mkName(),WR1:mkName(),WR2:mkName(),TE:mkName()},h:{QB:mkName(),RB:mkName(),WR1:mkName(),WR2:mkName(),TE:mkName()}}}));
 const simGames=games,liveGames=[];let mode='live',liveState='loading',liveErr='';
 const SL='https://api.sleeper.app/v1/',STAT={},TEAMX={WAS:'WSH'};
-let mD={name:'',paste:'',score:'ppr'},bannerOff=false,sleeper={user:'',uid:'',leagues:[],players:{},at:0},tl='all',slMsg='',slBusy=false,slDraft='',liveSeason=0,slMap=new Map();
+let moreOpen=false,slMt=0,mD={name:'',paste:'',score:'ppr'},bannerOff=false,sleeper={user:'',uid:'',leagues:[],players:{},at:0},tl='all',slMsg='',slBusy=false,slDraft='',liveSeason=0,slMap=new Map();
 try{const x=localStorage.getItem('pylon_sleeper');if(x)sleeper=Object.assign(sleeper,JSON.parse(x))}catch(e){}
 const nrm=n=>String(n||'').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').replace(/[^a-z]/g,'');
 function slRebuild(){slMap=new Map();sleeper.leagues.forEach((L,i)=>{L.ids.forEach(id=>{const p=sleeper.players[id];if(!p||!p.n)return;const k=nrm(p.n),a=slMap.get(k)||[];if(!a.includes(i))a.push(i);slMap.set(k,a)})})}
@@ -556,10 +561,11 @@ function render(){
 }
 // ---------- events ----------
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-open],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-mdel],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-open],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-mdel],[data-more],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
   const d=t.dataset;
   if(d.tab){tab=d.tab;detail=null;render();scrollTo(0,0)}
   else if(d.bt){bt=d.bt;render()}
+  else if(d.more){moreOpen=!moreOpen;render()}
   else if(d.tl!==undefined){tl=d.tl;render();scrollTo(0,0)}
   else if(t.id==='bnx'){bannerOff=true;try{localStorage.setItem('pylon_banner_off','1')}catch(e){}render()}
   else if(t.id==='madd'){manualAdd()}
@@ -724,6 +730,7 @@ async function pollLive(){
     need.forEach(g=>{if(g.final)g.finalLoaded=true});
     await Promise.all(need.map(g=>loadSummary(g).then(()=>{g.lastSum=Date.now();g.sumScore=g.as+'-'+g.hs}).catch(()=>{})));
     slResolve();
+    if(sleeper.uid&&Date.now()-slMt>30000){slMt=Date.now();sleeperMatchups().then(()=>{if(tab==='team'&&detail===null)render()}).catch(()=>{})}
     delay=liveGames.some(g=>g.inp)?3500:liveGames.some(g=>g.pre&&g.date&&new Date(g.date)-now<1800000)?15000:60000;
   }catch(e){if(!liveGames.length){liveState='error';liveErr=String(e)}delay=20000}
   polling=false;hideSplash();
@@ -747,18 +754,32 @@ const slSave=()=>{try{localStorage.setItem('pylon_sleeper',JSON.stringify(sleepe
 const seasonYear=()=>liveSeason||(new Date().getMonth()<2?new Date().getFullYear()-1:new Date().getFullYear());
 async function sleeperRefresh(){
   const lg=await jget(SL+'user/'+sleeper.uid+'/leagues/nfl/'+seasonYear());
+  try{const st=await jget(SL+'state/nfl');if(st&&st.week)sleeper.week=st.week}catch(e){}
   const out=[];
   await Promise.all((lg||[]).map(async(L,i)=>{
     const r=await jget(SL+'league/'+L.league_id+'/rosters');
+    let us=[];try{us=await jget(SL+'league/'+L.league_id+'/users')||[]}catch(e){}
     const me=(r||[]).find(x=>String(x.owner_id)===String(sleeper.uid))||(r||[]).find(x=>(x.co_owners||[]).map(String).includes(String(sleeper.uid)));
     if(!me)return;
-    out.push({i,id:L.league_id,name:L.name||'League',S:L.scoring_settings||{},pos:L.roster_positions||[],ids:me.players||[],starters:me.starters||[],reserve:me.reserve||[],total:L.total_rosters||0});
+    const nm={};(r||[]).forEach(x=>{const u=us.find(u=>String(u.user_id)===String(x.owner_id));nm[x.roster_id]=(u&&((u.metadata&&u.metadata.team_name)||u.display_name))||'Opponent'});
+    out.push({i,rid:me.roster_id,nm,id:L.league_id,name:L.name||'League',S:L.scoring_settings||{},pos:L.roster_positions||[],ids:me.players||[],starters:me.starters||[],reserve:me.reserve||[],total:L.total_rosters||0});
   }));
   out.sort((a,b)=>a.i-b.i);
   const need=new Set();out.forEach(L=>L.ids.forEach(id=>{if(/^\d+$/.test(id)&&!sleeper.players[id])need.add(id)}));
   if(need.size){const all=await jget(SL+'players/nfl');need.forEach(id=>{const p=all[id];if(p)sleeper.players[id]={n:p.full_name||((p.first_name||'')+' '+(p.last_name||'')).trim(),t:p.team||'',p:p.position||''}})}
   sleeper.leagues=[...out,...sleeper.leagues.filter(L=>L.src==='manual')];sleeper.at=Date.now();
   slSave();slRebuild();
+  await sleeperMatchups().catch(()=>{});
+}
+async function sleeperMatchups(){
+  if(!sleeper.week)return;
+  await Promise.all(sleeper.leagues.filter(L=>L.src!=='manual'&&L.rid).map(async L=>{
+    const m=await jget(SL+'league/'+L.id+'/matchups/'+sleeper.week);
+    const me=(m||[]).find(x=>x.roster_id===L.rid);
+    if(!me){L.mu=null;return}
+    const op=me.matchup_id==null?null:(m||[]).find(x=>x.matchup_id===me.matchup_id&&x.roster_id!==L.rid);
+    L.mu={me:+me.points||0,op:op?+op.points||0:null,on:op?(L.nm&&L.nm[op.roster_id])||'Opponent':'Bye week'};
+  }));
 }
 async function sleeperImport(name){
   name=String(name||'').trim().replace(/^@/,'');
@@ -823,8 +844,8 @@ function slScoreLabel(L){
   if(L.src==='manual'){const r=+L.S.rec||0;return (r>=1?'PPR':r>0?'Half PPR':'Standard')+' estimate'}
   const S=L.S,rec=+S.rec||0,parts=[rec>=1?'PPR':rec>0?(rec===.5?'Half PPR':rec+' per catch'):'Standard'];
   if((+S.pass_td||4)!==4)parts.push((+S.pass_td)+' pt pass TD');
-  if(+S.bonus_rec_te)parts.push('TE premium '+S.bonus_rec_te);
-  return parts.join(', ');
+  if(+S.bonus_rec_te)parts.push('TE prem');
+  return parts.join(' · ');
 }
 const slGame=p=>{const t=TEAMX[p.t]||p.t;return liveGames.find(g=>g.a===t||g.h===t)};
 function slRow(L,id,slot){
@@ -840,16 +861,24 @@ function slRow(L,id,slot){
   return `<div class="row" ${g?`data-open="${g.id}"`:'style="cursor:default"'}><span class="pos ${pos}">${esc(slot||pos)}</span><div style="flex:1"><b>${esc(p.n)}</b><div class="note">${esc(p.t||'FA')} ${esc(pos)} · ${st}</div></div>${rz?'<span class="rz">RED ZONE</span>':''}<span class="pts">${pts==null?'-':pts.toFixed(1)}</span></div>`;
 }
 function slTotal(L){return (L.src==='manual'?L.ids:L.starters).reduce((a,id)=>a+(slPts(L,id)||0),0)}
+function muLine(L){
+  const m=L.mu;if(!m)return '';
+  if(m.op==null)return `<div class="mu"><span>Bye week</span></div>`;
+  const w=m.me>m.op,t=m.me===m.op;
+  return `<div class="mu"><div class="${w?'w':''}"><small>You</small><b>${m.me.toFixed(1)}</b></div><i>vs</i><div class="${!w&&!t?'w':''}"><small>${esc(m.on)}</small><b>${m.op.toFixed(1)}</b></div></div>`;
+}
 function sleeperView(){
   const Ls=sleeper.leagues;if(!Ls.length)return '';
   const chips=`<div class="chips"><button class="chip ${tl==='all'?'on':''}" data-tl="all">All leagues</button>${Ls.map((L,i)=>`<button class="chip ${tl===String(i)?'on':''}" data-tl="${i}">${esc(L.name)}</button>`).join('')}</div>`;
   if(tl==='all'||!Ls[+tl]){
-    const rows=Ls.map((L,i)=>`<div class="row" data-tl="${i}"><span class="pos" style="background:#2a2a31">S</span><div style="flex:1"><b>${esc(L.name)}</b><div class="note">${esc(slScoreLabel(L))} · ${L.src==='manual'?L.ids.length+' players':L.starters.filter(x=>x!=='0').length+' starters'}</div></div><span class="pts">${slTotal(L).toFixed(1)}</span></div>`).join('');
+    const rows=Ls.map((L,i)=>{const m=L.mu;const right=m&&m.op!=null?`<span class="pts ${m.me>m.op?'up':''}">${m.me.toFixed(1)}<small style="opacity:.6;font-size:13px"> to ${m.op.toFixed(1)}</small></span>`:`<span class="pts">${slTotal(L).toFixed(1)}</span>`;
+      return `<div class="row" data-tl="${i}"><div style="flex:1"><b>${esc(L.name)}</b><div class="note">${m&&m.op!=null?'vs '+esc(m.on):esc(slScoreLabel(L))}</div></div>${right}</div>`}).join('');
     const seen=new Map();
     Ls.forEach((L,i)=>(L.src==='manual'?L.ids:L.starters).forEach(id=>{const p=sleeper.players[id];if(!p||!p.n)return;const g=slGame(p);if(!g||!g.inp)return;const k=nrm(p.n),o=seen.get(k)||{p,g,n:0};o.n++;seen.set(k,o)}));
     const act=[...seen.values()].sort((a,b)=>b.n-a.n).map(o=>`<div class="row" data-open="${o.g.id}"><span class="pos ${o.p.p}">${esc(o.p.p)}</span><div style="flex:1"><b>${esc(o.p.n)}</b><div class="note">${esc(o.p.t)} · ${status(o.g)}</div></div><span class="tag r">${o.n} league${o.n>1?'s':''}</span></div>`).join('');
-    return `<div class="card"><div class="hd"><h2>My leagues</h2><span>Live from Sleeper</span></div>${chips}${rows}</div>`+
-      `<div class="card"><div class="hd"><h2>Your starters in action</h2></div>${act||'<div class="pad note">None of your starters are playing right now.</div>'}</div>`;
+    return `<div class="card"><div class="hd"><h2>My leagues</h2></div>${chips}${rows}</div>`+
+      (act?`<div class="card"><div class="hd"><h2>Playing now</h2></div>${act}</div>`:'')+
+      `<div class="card"><div class="row" id="fp" style="cursor:pointer"><span style="flex:1">Cut in when my players score</span><div class="seg"><button class="${fantasyPriority?'on':''}">On</button><button class="${fantasyPriority?'':'on'}">Off</button></div></div></div>`;
   }
   const L=Ls[+tl];
   if(L.src==='manual'){
@@ -862,18 +891,19 @@ function sleeperView(){
   const bench=L.ids.filter(id=>!L.starters.includes(id)&&!L.reserve.includes(id)).map(id=>slRow(L,id,'BN')).join('');
   const res=L.reserve.map(id=>slRow(L,id,'IR')).join('');
   return `<div class="card"><div class="hd"><h2>${esc(L.name)}</h2><span>${esc(slScoreLabel(L))}</span></div>${chips}
-  <div class="pad" style="display:flex;justify-content:space-between;align-items:baseline;padding-top:0"><span class="muted">Starters, live points</span><span class="pts" style="font-size:34px">${slTotal(L).toFixed(1)}</span></div>${starters}</div>
+  ${L.mu?muLine(L):`<div class="pad" style="display:flex;justify-content:space-between;align-items:baseline;padding-top:0"><span class="muted">Live points</span><span class="pts" style="font-size:34px">${slTotal(L).toFixed(1)}</span></div>`}${starters}</div>
   ${bench?`<div class="card"><div class="hd"><h2>Bench</h2></div>${bench}</div>`:''}${res?`<div class="card"><div class="hd"><h2>Reserve</h2></div>${res}</div>`:''}`;
 }
 function sleeperImportCard(){
+  if(sleeper.uid&&sleeper.leagues.length)return `<div class="card"><div class="row" style="cursor:default"><div style="flex:1"><b>Sleeper</b><div class="note">${esc(slMsg||sleeper.user)}</div></div><button class="btn alt" id="slrf" style="margin:0">Refresh</button><button class="btn alt" id="slclr" style="margin:0 0 0 8px">Disconnect</button></div></div>`;
   return `<div class="card"><div class="hd"><h2>Sleeper</h2><span>${sleeper.user?'Connected as '+esc(sleeper.user):'Not connected'}</span></div>
   <div class="pad"><input id="sluser" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your Sleeper username, not your email" value="${esc(slDraft||sleeper.user||'')}" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--txt);font:inherit">
-  <div class="btns"><button class="btn" id="slgo" ${slBusy?'disabled':''}>${sleeper.leagues.length?'Re-import':'Import my leagues'}</button>${sleeper.leagues.length?'<button class="btn alt" id="slrf">Refresh</button><button class="btn alt" id="slclr">Disconnect</button>':''}</div>
-  <div class="note" style="margin-top:8px">${slMsg?esc(slMsg):'Pylon reads every league you are in, using the scoring rules in each league. Rosters refresh when you open the app.'}</div></div></div>`;
+  <div class="btns"><button class="btn" id="slgo" ${slBusy?'disabled':''}>Import my leagues</button></div>
+  <div class="note" style="margin-top:8px">${slMsg?esc(slMsg):'Finds all your leagues and uses each league\'s own scoring.'}</div></div></div>`;
 }
 function manualAddCard(){
-  return `<div class="card"><div class="hd"><h2>Add a team from any app</h2><span>Yahoo, ESPN, NFL</span></div>
-  <div class="pad"><div class="note" style="margin:0 0 8px">Open your roster in the app, select the player list, copy it and paste it here. Pylon picks out the names for you, even from messy text.</div>
+  return `<div class="card"><div class="hd"><h2>Add a Yahoo or ESPN team</h2></div>
+  <div class="pad"><div class="note" style="margin:0 0 8px">Copy your roster list from the app and paste it. Messy text is fine.</div>
   <input id="mname" placeholder="Team name, like Yahoo Work League" value="${esc(mD.name)}" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--txt);font:inherit;margin-bottom:8px">
   <textarea id="mpaste" placeholder="Paste your roster here">${esc(mD.paste)}</textarea>
   <select id="mscore" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--txt);font:inherit;margin-top:8px"><option value="ppr" ${mD.score==='ppr'?'selected':''}>Full PPR scoring</option><option value="half" ${mD.score==='half'?'selected':''}>Half PPR scoring</option><option value="std" ${mD.score==='std'?'selected':''}>Standard scoring</option></select>
@@ -883,7 +913,12 @@ function bannerHtml(){
   if(mode!=='live'||bannerOff||sleeper.leagues.length||roster.length)return '';
   return `<div class="card"><div class="pad" style="padding-top:14px"><b>Get alerts for your players</b><div class="note" style="margin:4px 0 10px">Connect Sleeper in one step, or add a team from Yahoo, ESPN or any app. Pylon cuts in when your players score.</div><div class="btns"><button class="btn" data-tab="team">Add my teams</button><button class="btn alt" id="bnx">Not now</button></div></div></div>`;
 }
-function teamView(){return (mode==='live'?sleeperView()+sleeperImportCard()+manualAddCard():'')+manualTeamView()}
+function teamView(){
+  if(mode!=='live')return manualTeamView();
+  const has=sleeper.leagues.length>0;
+  if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+}
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}
 setTimeout(hideSplash,6000);

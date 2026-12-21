@@ -726,7 +726,7 @@ function boxPane(g){
     const rec=names.filter(n=>ps[n]&&ps[n].rec).map(n=>[short(n),ps[n].rec,ps[n].recyd||0,ps[n].rectd||0]);
     players+=`<div class="sh">${badge(T,'s')} ${NICK[T]}</div>`+(pass.length?tbl(['Passing','C/A','Yds','TD','Int'],pass):'')+(rush.length?tbl(['Rushing','Car','Yds','TD'],rush):'')+(rec.length?tbl(['Receiving','Rec','Yds','TD'],rec):'')+(!pass.length&&!rush.length&&!rec.length?'<div class="pad note">No stats yet.</div>':'');
   });
-  return `<div class="sh">Line score</div>${line}${teamChips(g)}<div class="sh">Team stats</div>${stats}${players}<div style="height:8px"></div>`;
+  return `<div class="sh">Line score</div>${line}${teamChips(g)}${players}<div class="sh">Team stats</div>${stats}<div style="height:8px"></div>`;
 }
 // timed redraws wait while a finger is down, so taps and swipes are never lost
 let touching=false,touchEnd=0;
@@ -935,7 +935,7 @@ function liveBox(g){
   const ts=g.tstats[sel].length?tbl([NICK[T]||T,'Team stat'],g.tstats[sel].map(r=>[r[0],r[1]])):'<div class="pad note">No team stats yet.</div>';
   const groups=g.boxAll[sel];
   const pl=groups.length?groups.map(gr=>tbl([GN[gr.name]||gr.name,...gr.labels],gr.rows)).join(''):'<div class="pad note">No player stats yet.</div>';
-  return `<div class="sh">Line score</div>${line}${teamChips(g)}<div class="sh">${badge(T,'s')} ${NICK[T]||T} team stats</div>${ts}<div class="sh">${badge(T,'s')} ${NICK[T]||T} player stats</div>${pl}<div style="height:8px"></div>`;
+  return `<div class="sh">Line score</div>${line}${teamChips(g)}<div class="sh">${badge(T,'s')} ${NICK[T]||T} player stats</div>${pl}<div class="sh">${badge(T,'s')} ${NICK[T]||T} team stats</div>${ts}<div style="height:8px"></div>`;
 }
 
 // ---------- Sleeper ----------
@@ -1106,7 +1106,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 14</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 15</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

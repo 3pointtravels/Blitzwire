@@ -246,7 +246,7 @@ const SNAP_FINALS=[['SF',31,'LAC',21],['SEA',25,'PHI',17],['CHI',28,'BUF',34],['
 let games=MATCHUPS.map((m,i)=>({id:i,a:m[0],h:m[1],pl:{a:{QB:mkName(),RB:mkName(),WR1:mkName(),WR2:mkName(),TE:mkName()},h:{QB:mkName(),RB:mkName(),WR1:mkName(),WR2:mkName(),TE:mkName()}}}));
 const simGames=games,liveGames=[];let mode='live',liveState='loading',liveErr='';
 const pts={},feed=[],bump={};
-let fxUntil=0,cur=0,lockUntil=0,pinned=false,tab='feed',detail=null,dtab='plays',pf='all',fantasyPriority=true,tick=0,ready=false,roster=[];
+let bt='a',fxUntil=0,cur=0,lockUntil=0,pinned=false,tab='feed',detail=null,dtab='plays',pf='all',fantasyPriority=true,tick=0,ready=false,roster=[];
 let rosterDemo=[],rosterLive=[];
 try{const s=localStorage.getItem('rz_roster');if(s)rosterDemo=JSON.parse(s)}catch(e){}
 try{const s=localStorage.getItem('pylon_roster_live');if(s)rosterLive=JSON.parse(s)}catch(e){}
@@ -522,6 +522,7 @@ function playsPane(g){
   return `<div class="chips">${[['all','All plays'],['score','Scoring'],['big','Big plays']].map(c=>`<button class="chip ${pf===c[0]?'on':''}" data-pf="${c[0]}">${c[1]}</button>`).join('')}</div>`+
   (list.map(p=>`<div class="pl ${p.type==='TD'?'sc2':''}" style="cursor:default"><div class="stc" style="width:52px;font-size:11px;font-weight:700;color:var(--mut)">Q${p.q}<br>${fmt(p.c)}</div><div class="tx">${p.type==='TD'?`<b>${esc(p.text)}</b>`:esc(p.text)}<small>${p.d>0&&p.d<5?['','1st','2nd','3rd','4th'][p.d]+' & '+p.dist+' at '+esc(p.spot)+' · ':''}${p.team}</small></div>${p.type?`<span class="tg ${p.type}">${{TD:'TD',FG:'FG',TURN:'TURNOVER',BIG:'BIG PLAY'}[p.type]}</span>`:''}</div>`).join('')||`<div class="pad note">${g.pre?'This game has not started yet.':g.live&&!g.sumDone?'Loading plays.':'No plays match yet.'}</div>`);
 }
+const teamChips=g=>`<div class="chips">${['a','h'].map(s=>`<button class="chip ${bt===s?'on':''}" data-bt="${s}">${tm(g,s)} ${NICK[tm(g,s)]||''}</button>`).join('')}</div>`;
 function boxPane(g){
   if(g.live)return liveBox(g);
   const qs=['a','h'].map(s=>[`${badge(tm(g,s),'s')} ${tm(g,s)}`,...g.qs[s].map((v,i)=>(g.q>i+1||g.final||(g.q===i+1&&v>0)||g.q>i)?v:'-'),s==='a'?g.as:g.hs]);
@@ -530,14 +531,14 @@ function boxPane(g){
   const cmp=(label,a,h)=>{const t=Math.max(1,Math.abs(a)+Math.abs(h));return `<div class="cmp"><b>${a}</b><span>${label}</span><b>${h}</b><div class="bar"><i style="width:${Math.max(2,Math.abs(a)/t*100)}%;background:${tc(g.a)}"></i><i style="width:${Math.max(2,Math.abs(h)/t*100)}%;background:${tc(g.h)}"></i></div></div>`};
   const stats=cmp('Total yards',A.pass+A.rush,H.pass+H.rush)+cmp('Passing yards',A.pass,H.pass)+cmp('Rushing yards',A.rush,H.rush)+cmp('First downs',A.fd,H.fd)+cmp('Turnovers',A.to,H.to)+cmp('Sacks taken',A.sack,H.sack)+cmp('Plays',A.plays,H.plays);
   let players='';
-  ['a','h'].forEach(s=>{
+  [bt].forEach(s=>{
     const T=tm(g,s),P=g.pl[s],ps=g.ps,names=[P.QB,P.RB,P.WR1,P.WR2,P.TE];
     const pass=[P.QB].filter(n=>ps[n]&&ps[n].att).map(n=>[short(n),`${ps[n].cmp||0}/${ps[n].att}`,ps[n].pyd||0,ps[n].ptd||0,ps[n].int||0]);
     const rush=names.filter(n=>ps[n]&&ps[n].car).map(n=>[short(n),ps[n].car,ps[n].ryd||0,ps[n].rtd||0]);
     const rec=names.filter(n=>ps[n]&&ps[n].rec).map(n=>[short(n),ps[n].rec,ps[n].recyd||0,ps[n].rectd||0]);
     players+=`<div class="sh">${badge(T,'s')} ${NICK[T]}</div>`+(pass.length?tbl(['Passing','C/A','Yds','TD','Int'],pass):'')+(rush.length?tbl(['Rushing','Car','Yds','TD'],rush):'')+(rec.length?tbl(['Receiving','Rec','Yds','TD'],rec):'')+(!pass.length&&!rush.length&&!rec.length?'<div class="pad note">No stats yet.</div>':'');
   });
-  return `<div class="sh">Line score</div>${line}<div class="sh">Team stats</div>${stats}${players}<div style="height:8px"></div>`;
+  return `<div class="sh">Line score</div>${line}<div class="sh">Team stats</div>${stats}${teamChips(g)}${players}<div style="height:8px"></div>`;
 }
 function render(){
   $('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]&&detail===null?'on':''}"><svg viewBox="0 0 24 24">${ICON[t[0]]}</svg>${t[1]}</button>`).join('');
@@ -547,11 +548,12 @@ function render(){
 }
 // ---------- events ----------
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-open],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],#fp,#imp,#demo');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-open],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],#fp,#imp,#demo');if(!t)return;
   const d=t.dataset;
   if(d.tab){tab=d.tab;detail=null;render();scrollTo(0,0)}
+  else if(d.bt){bt=d.bt;render()}
   else if(d.mode){setMode(d.mode==='toggle'?(mode==='live'?'demo':'live'):d.mode)}
-  else if(d.open!==undefined){detail=+d.open;dtab='plays';pf='all';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
+  else if(d.open!==undefined){detail=+d.open;dtab='plays';pf='all';bt='a';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
   else if(d.back){detail=null;render()}
   else if(d.dtab){dtab=d.dtab;render()}
   else if(d.pf){pf=d.pf;render()}
@@ -578,7 +580,7 @@ const jget=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw ne
 const liveById={};
 const zt=()=>({pass:0,rush:0,fd:0,to:0,plays:0,sack:0});
 function newLive(ev){
-  const g={id:liveGames.length,eid:ev.id,live:true,pl:{a:{},h:{}},ts:{a:zt(),h:zt()},ps:{},log:[],qs:{a:[0,0,0,0],h:[0,0,0,0]},as:0,hs:0,q:1,clock:900,poss:'a',yl:25,down:1,dist:10,boost:0,heat:0,last:'',_t:'',seen:new Set(),primed:false,sumDone:false,finalLoaded:false,box:{a:{},h:{}},tid:{},pAS:0,pHS:0};
+  const g={id:liveGames.length,eid:ev.id,live:true,pl:{a:{},h:{}},ts:{a:zt(),h:zt()},ps:{},log:[],qs:{a:[0,0,0,0],h:[0,0,0,0]},as:0,hs:0,q:1,clock:900,poss:'a',yl:25,down:1,dist:10,boost:0,heat:0,last:'',_t:'',seen:new Set(),primed:false,sumDone:false,finalLoaded:false,box:{a:{},h:{}},tid:{},pAS:0,pHS:0,tstats:{a:[],h:[]},boxAll:{a:[],h:[]}};
   liveGames.push(g);liveById[ev.id]=g;return g;
 }
 function ylOf(o,pab){
@@ -625,15 +627,19 @@ function applyBox(g,s){
   (b.teams||[]).forEach(t=>{
     const ab=t.team&&t.team.abbreviation,side=ab===g.a?'a':ab===g.h?'h':null;if(!side)return;
     const m={};(t.statistics||[]).forEach(x=>{m[x.name]=x.displayValue});
+    g.tstats[side]=(t.statistics||[]).filter(x=>x.label&&x.displayValue!=null).map(x=>[x.label,String(x.displayValue)]);
     const num=k=>{const v=parseFloat(String(m[k]==null?'0':m[k]).split('-')[0]);return isNaN(v)?0:v};
     const T=g.ts[side];T.fd=num('firstDowns');T.pass=num('netPassingYards');T.rush=num('rushingYards');T.to=num('turnovers');T.sack=num('sacksYardsLost');
     T.plays=num('totalOffensivePlays')||(num('rushingAttempts')+(parseInt(String(m.completionAttempts||'0/0').split('/')[1])||0)+T.sack);
   });
+  const all={a:[],h:[]};
   const pl={a:{},h:{}},box={a:{passing:[],rushing:[],receiving:[]},h:{passing:[],rushing:[],receiving:[]}},raw={},seen={a:new Set(),h:new Set()};
   (b.players||[]).forEach(tp=>{
     const ab=tp.team&&tp.team.abbreviation,side=ab===g.a?'a':ab===g.h?'h':null;if(!side)return;
     (tp.statistics||[]).forEach(grp=>{
       const lab=grp.labels||[];
+      const rowsAll=[];(grp.athletes||[]).forEach(at=>{const nm=at.athlete&&at.athlete.displayName;if(nm)rowsAll.push([short(nm),...(at.stats||[]).slice(0,7).map(String)])});
+      if(rowsAll.length)all[side].push({name:grp.name,labels:lab.slice(0,7),rows:rowsAll});
       (grp.athletes||[]).forEach(at=>{
         const nm=at.athlete&&at.athlete.displayName;if(!nm)return;
         const st=at.stats||[],v=n=>{const i=lab.indexOf(n);return i<0?'0':String(st[i])},n=x=>parseFloat(x)||0;
@@ -646,7 +652,7 @@ function applyBox(g,s){
       });
     });
   });
-  g.pl=pl;g.box=box;
+  g.pl=pl;g.box=box;g.boxAll=all;
   Object.keys(raw).forEach(nm=>{const R=raw[nm];pts[nm]=R.pyd*.04+R.ptd*4-R.int*2+R.ryd*.1+R.rtd*6+R.rec+R.recyd*.1+R.rectd*6-R.fum*2});
 }
 const SKIP=/end (of )?(period|quarter|half|game)|timeout|two.?minute|coin toss|official/i;
@@ -709,12 +715,14 @@ function liveBox(g){
   const A=g.ts.a,H=g.ts.h;
   const cmp=(label,a,h)=>{const t=Math.max(1,Math.abs(a)+Math.abs(h));return `<div class="cmp"><b>${a}</b><span>${label}</span><b>${h}</b><div class="bar"><i style="width:${Math.max(2,Math.abs(a)/t*100)}%;background:${tc(g.a)}"></i><i style="width:${Math.max(2,Math.abs(h)/t*100)}%;background:${tc(g.h)}"></i></div></div>`};
   const stats=cmp('Total yards',A.pass+A.rush,H.pass+H.rush)+cmp('Passing yards',A.pass,H.pass)+cmp('Rushing yards',A.rush,H.rush)+cmp('First downs',A.fd,H.fd)+cmp('Turnovers',A.to,H.to)+cmp('Sacks taken',A.sack,H.sack);
-  let players='';
-  ['a','h'].forEach(s=>{
-    const T=tm(g,s),B=g.box[s];
-    players+=`<div class="sh">${badge(T,'s')} ${NICK[T]||T}</div>`+(B.passing.length?tbl(['Passing','C/A','Yds','TD','Int'],B.passing):'')+(B.rushing.length?tbl(['Rushing','Car','Yds','TD'],B.rushing):'')+(B.receiving.length?tbl(['Receiving','Rec','Yds','TD'],B.receiving):'')+(!B.passing.length&&!B.rushing.length&&!B.receiving.length?'<div class="pad note">No stats yet.</div>':'');
-  });
-  return `<div class="sh">Line score</div>${line}<div class="sh">Team stats</div>${stats}${players}<div style="height:8px"></div>`;
+  const GN={passing:'Passing',rushing:'Rushing',receiving:'Receiving',fumbles:'Fumbles',defensive:'Defense',interceptions:'Interceptions',kickReturns:'Kick returns',puntReturns:'Punt returns',kicking:'Kicking',punting:'Punting'};
+  const lm={};g.tstats.h.forEach(r=>{lm[r[0]]=r[1]});
+  const full=g.tstats.a.length?tbl([g.a,'Stat',g.h],g.tstats.a.map(r=>[r[1],r[0],lm[r[0]]==null?'-':lm[r[0]]])):'';
+  const sel=bt==='h'?'h':'a',T=tm(g,sel);
+  let players=`<div class="sh">${badge(T,'s')} ${NICK[T]||T} player stats</div>`;
+  const groups=g.boxAll[sel];
+  players+=groups.length?groups.map(gr=>tbl([GN[gr.name]||gr.name,...gr.labels],gr.rows)).join(''):'<div class="pad note">No stats yet.</div>';
+  return `<div class="sh">Line score</div>${line}<div class="sh">Team stats</div>${stats}${full?`<div class="sh">All team stats</div>${full}`:''}${teamChips(g)}${players}<div style="height:8px"></div>`;
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

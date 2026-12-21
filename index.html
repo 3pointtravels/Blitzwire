@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pylon</title>
-<meta name="claude:search" content="A phone sized prototype of Pylon, a live football app that cuts to every big play, in the look of ESPN and theScore. A simulated Sunday slate of eight games plays out live, a director engine cuts to touchdowns and red zone drives, and tapping any game opens a play log and box score. Includes fantasy roster import with alerts for your players.">
-<meta name="theme-color" content="#0b0b0d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pylon"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Blitzwire</title>
+<meta name="claude:search" content="A phone sized prototype of Blitzwire, a live football app that cuts to every big play, in the look of ESPN and theScore. A simulated Sunday slate of eight games plays out live, a director engine cuts to touchdowns and red zone drives, and tapping any game opens a play log and box score. Includes fantasy roster import with alerts for your players.">
+<meta name="theme-color" content="#0b0b0d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Blitzwire"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--bg:#0b0b0d;--s1:#16161a;--s2:#1f1f24;--line:#2a2a30;--txt:#f4f4f6;--mut:#9a9aa5;--red:#e8283a;--grn:#2fae6a;--gold:#f2b632;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
@@ -224,9 +224,9 @@ body{background:radial-gradient(720px 380px at 50% -90px,rgba(232,40,58,.24),tra
 .cdw .cdn{font-size:44px;font-weight:800;letter-spacing:-.045em;line-height:1.05}
 .cdw .cdm{margin-top:6px;font-weight:700}
 </style>
-<div id="splash"><div class="sp"><svg viewBox="0 0 200 200" width="96" height="96" role="img" aria-label="Pylon logo"><rect width="200" height="200" rx="46" fill="#FF6A1A"/><path fill-rule="evenodd" fill="#14151A" d="M62 160 V44 H122 A38 38 0 0 1 122 120 H96 V160 Z M96 72 H120 A10 10 0 0 1 120 92 H96 Z"/><rect x="62" y="130" width="34" height="7" fill="#FF6A1A"/><rect x="62" y="146" width="34" height="7" fill="#FF6A1A"/></svg><div class="pw2">pylon<b>.</b></div><div class="tg2">All the big plays.</div><div class="bar2"><i></i></div></div></div>
+<div id="splash"><div class="sp"><svg viewBox="0 0 200 200" width="96" height="96" role="img" aria-label="Blitzwire logo"><rect width="200" height="200" rx="46" fill="#17171C"/><rect x="58" y="24" width="84" height="9" fill="#FF6A1A"/><rect x="58" y="40" width="84" height="9" fill="#FF6A1A"/><path fill-rule="evenodd" fill="#FFFFFF" transform="translate(0,14)" d="M58 156 V44 H112 A30 30 0 0 1 112 104 H118 A26 26 0 0 1 118 156 Z M88 66 H110 A12 12 0 0 1 110 90 H88 Z M88 120 H114 A11 11 0 0 1 114 142 H88 Z"/></svg><div class="pw2">blitzwire<b>.</b></div><div class="tg2">All the big plays.</div><div class="bar2"><i></i></div></div></div>
 <div id="app">
-  <div class="top"><header class="bar"><div class="wm"><svg viewBox="0 0 200 200" width="30" height="30" role="img" aria-label="Pylon logo"><rect width="200" height="200" rx="46" fill="#FF6A1A"/><path fill-rule="evenodd" fill="#14151A" d="M62 160 V44 H122 A38 38 0 0 1 122 120 H96 V160 Z M96 72 H120 A10 10 0 0 1 120 92 H96 Z"/><rect x="62" y="130" width="34" height="7" fill="#FF6A1A"/><rect x="62" y="146" width="34" height="7" fill="#FF6A1A"/></svg><span class="pw">pylon<b>.</b></span></div><div class="meta"><span class="dot"></span><span id="livecount"></span><button id="modeLbl" data-mode="toggle" aria-label="Switch between live and demo"></button></div></header>
+  <div class="top"><header class="bar"><div class="wm"><svg viewBox="0 0 200 200" width="30" height="30" role="img" aria-label="Blitzwire logo"><rect width="200" height="200" rx="46" fill="#17171C"/><rect x="58" y="24" width="84" height="9" fill="#FF6A1A"/><rect x="58" y="40" width="84" height="9" fill="#FF6A1A"/><path fill-rule="evenodd" fill="#FFFFFF" transform="translate(0,14)" d="M58 156 V44 H112 A30 30 0 0 1 112 104 H118 A26 26 0 0 1 118 156 Z M88 66 H110 A12 12 0 0 1 110 90 H88 Z M88 120 H114 A11 11 0 0 1 114 142 H88 Z"/></svg><span class="pw">blitzwire<b>.</b></span></div><div class="meta"><span class="dot"></span><span id="livecount"></span><button id="modeLbl" data-mode="toggle" aria-label="Switch between live and demo"></button></div></header>
   <div class="ticker"><div class="tk" id="tk"></div></div></div>
   <main id="view"></main>
 </div>
@@ -451,7 +451,7 @@ function waitView(){
   const row=g=>`<div class="sbrow" data-open="${g.id}"><div class="stc">${g.pre?esc(g.when||'Soon'):'FINAL'}</div><div class="teams"><div class="t ${g.final&&g.as<g.hs?'lose':''}">${badge(g.a,'s')}${NICK[g.a]||g.a}${g.final?`<span class="s">${g.as}</span>`:''}</div><div class="t ${g.final&&g.hs<g.as?'lose':''}">${badge(g.h,'s')}${NICK[g.h]||g.h}${g.final?`<span class="s">${g.hs}</span>`:''}</div></div></div>`;
   const nx=pre.slice().sort((x,y)=>String(x.date).localeCompare(String(y.date)))[0];
   const cdb=nx&&liveState!=='error'?`<div class="cdw"><small>Next kickoff</small><div class="cdn" id="cdn" data-t="${esc(nx.date)}">${cdText(nx.date)}</div><div class="cdm">${badge(nx.a,'s')} ${NICK[nx.a]||nx.a} at ${badge(nx.h,'s')} ${NICK[nx.h]||nx.h}</div></div>`:'';
-  const msg=liveState==='error'?`<div class="errb">Could not reach ESPN right now. Check your connection, or try the simulated demo.</div>`:liveState==='loading'&&!games.length?`<div class="pad note">Loading this week's games.</div>`:`<div class="pad note">No NFL games are on right now. Pylon jumps to the hottest game as soon as one kicks off.</div>`;
+  const msg=liveState==='error'?`<div class="errb">Could not reach ESPN right now. Check your connection, or try the simulated demo.</div>`:liveState==='loading'&&!games.length?`<div class="pad note">Loading this week's games.</div>`:`<div class="pad note">No NFL games are on right now. Blitzwire jumps to the hottest game as soon as one kicks off.</div>`;
   return bannerHtml()+`<div class="card wait"><div class="hd"><h2>Waiting for kickoff</h2><span>Live from ESPN</span></div>${cdb}${cdb?'':msg}<div class="pad"><button class="btn alt" data-mode="demo">Try the simulated demo</button></div></div>`+
   (pre.length?`<div class="card"><div class="hd"><h2>Up next</h2></div>${pre.map(row).join('')}</div>`:'')+
   (fin.length?`<div class="card"><div class="hd"><h2>Recent finals</h2><span>Tap for plays</span></div>${fin.map(row).join('')}</div>`:'');
@@ -511,7 +511,7 @@ function planView(){
   ${R('IN PREVIEW','Fantasy tie in','Roster import, live points and alerts for your players.')}</div>
   ${mode==='live'?`<div class="card"><div class="hd"><h2>Coming next</h2></div>
   ${R('NEXT','Push notifications','Touchdown and red zone alerts with the app closed.')}
-  ${R('NEXT','Faster feed','A licensed feed such as Sportradar if Pylon goes public.')}
+  ${R('NEXT','Faster feed','A licensed feed such as Sportradar if Blitzwire goes public.')}
   ${R('NEXT','Logos and video','Team badges here are placeholders. Real logos and game video need licenses.')}</div>`:`<div class="card"><div class="hd"><h2>To go live</h2></div>
   ${R('NEXT','Live data server','Checks a play by play feed every 2 to 5 seconds and pushes to phones. This page cannot call outside APIs, so it needs a small backend.')}
   ${R('NEXT','Data source','Free ESPN endpoints for friends and testing. A licensed feed such as Sportradar if it goes public.')}
@@ -911,13 +911,13 @@ function manualAddCard(){
 }
 function bannerHtml(){
   if(mode!=='live'||bannerOff||sleeper.leagues.length||roster.length)return '';
-  return `<div class="card"><div class="pad" style="padding-top:14px"><b>Get alerts for your players</b><div class="note" style="margin:4px 0 10px">Connect Sleeper in one step, or add a team from Yahoo, ESPN or any app. Pylon cuts in when your players score.</div><div class="btns"><button class="btn" data-tab="team">Add my teams</button><button class="btn alt" id="bnx">Not now</button></div></div></div>`;
+  return `<div class="card"><div class="pad" style="padding-top:14px"><b>Get alerts for your players</b><div class="note" style="margin:4px 0 10px">Connect Sleeper in one step, or add a team from Yahoo, ESPN or any app. Blitzwire cuts in when your players score.</div><div class="btns"><button class="btn" data-tab="team">Add my teams</button><button class="btn alt" id="bnx">Not now</button></div></div></div>`;
 }
 function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Pylon build 8</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 9</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

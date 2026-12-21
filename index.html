@@ -544,7 +544,7 @@ function render(){
   $('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]&&detail===null?'on':''}"><svg viewBox="0 0 24 24">${ICON[t[0]]}</svg>${t[1]}</button>`).join('');
   const ta=$('paste');if(ta&&detail===null&&tab==='team'&&document.activeElement===ta)return;
   $('view').innerHTML=detail!==null?detailView(games[detail]):({feed:feedView,scores:scoresView,team:teamView,plan:planView})[tab]();
-  const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>'+(lastPoll?' · '+Math.max(0,Math.round((Date.now()-lastPoll)/1000))+'s':''):'· Demo mode';
+  const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>'+(lastPoll?' · '+Math.max(0,Math.round((Date.now()-lastPoll)/1000))+'s':'')+(lagMs!=null?' · lag '+Math.max(0,Math.round(lagMs/1000))+'s':''):'· Demo mode';
 }
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -672,6 +672,7 @@ function handlePlay(g,p,fire){
   const team=type==='TD'||type==='FG'?tm(g,sc):type==='TURN'?DEF:OFF;
   g.log.unshift({q,c,d:st.down||0,dist:st.distance||0,spot:st.possessionText||'',team:type==='TURN'?OFF:team,text:tx.slice(0,170),type});
   if(g.log.length>400)g.log.length=400;
+  if(fire&&p.wallclock){const d=Date.now()-Date.parse(p.wallclock);if(d>-5000&&d<600000)lagMs=lagMs==null?d:Math.round(lagMs*.6+d*.4)}
   if(!fire)return;
   const names=[];
   for(const sd of ['a','h'])for(const k in g.pl[sd]){
@@ -692,7 +693,7 @@ async function loadSummary(g){
   g.q=q0;g.clock=c0;if(l0)g.last=l0;
   g.primed=true;g.sumDone=true;
 }
-let pollT=0,polling=false,lastPoll=0;
+let pollT=0,polling=false,lastPoll=0,lagMs=null;
 function pickCur(){const c=games[cur];if(!c||!c.inp){const f=games.find(x=>x.inp);if(f)cur=f.id}}
 async function pollLive(){
   if(mode!=='live'||polling)return;polling=true;let delay=15000;

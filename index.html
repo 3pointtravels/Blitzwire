@@ -538,13 +538,13 @@ function boxPane(g){
     const rec=names.filter(n=>ps[n]&&ps[n].rec).map(n=>[short(n),ps[n].rec,ps[n].recyd||0,ps[n].rectd||0]);
     players+=`<div class="sh">${badge(T,'s')} ${NICK[T]}</div>`+(pass.length?tbl(['Passing','C/A','Yds','TD','Int'],pass):'')+(rush.length?tbl(['Rushing','Car','Yds','TD'],rush):'')+(rec.length?tbl(['Receiving','Rec','Yds','TD'],rec):'')+(!pass.length&&!rush.length&&!rec.length?'<div class="pad note">No stats yet.</div>':'');
   });
-  return `<div class="sh">Line score</div>${line}<div class="sh">Team stats</div>${stats}${teamChips(g)}${players}<div style="height:8px"></div>`;
+  return `<div class="sh">Line score</div>${line}${teamChips(g)}<div class="sh">Team stats</div>${stats}${players}<div style="height:8px"></div>`;
 }
 function render(){
   $('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]&&detail===null?'on':''}"><svg viewBox="0 0 24 24">${ICON[t[0]]}</svg>${t[1]}</button>`).join('');
   const ta=$('paste');if(ta&&detail===null&&tab==='team'&&document.activeElement===ta)return;
   $('view').innerHTML=detail!==null?detailView(games[detail]):({feed:feedView,scores:scoresView,team:teamView,plan:planView})[tab]();
-  const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>':'· Demo mode';
+  const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>'+(lastPoll?' · '+Math.max(0,Math.round((Date.now()-lastPoll)/1000))+'s':''):'· Demo mode';
 }
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -692,37 +692,34 @@ async function loadSummary(g){
   g.q=q0;g.clock=c0;if(l0)g.last=l0;
   g.primed=true;g.sumDone=true;
 }
-let pollT=0,polling=false;
+let pollT=0,polling=false,lastPoll=0;
 function pickCur(){const c=games[cur];if(!c||!c.inp){const f=games.find(x=>x.inp);if(f)cur=f.id}}
 async function pollLive(){
   if(mode!=='live'||polling)return;polling=true;let delay=15000;
   try{
     applyScoreboard(await jget(API+'scoreboard'));
     liveState='ok';
-    const need=liveGames.filter(g=>g.inp||(g.final&&!g.finalLoaded));
+    lastPoll=Date.now();
+    const now=Date.now(),watch=games[cur]&&games[cur].id,open=detail!==null?detail:-1;
+    const need=liveGames.filter(g=>(g.inp&&(g.id===watch||g.id===open||now-(g.lastSum||0)>12000||g.sumScore!==g.as+'-'+g.hs))||(g.final&&!g.finalLoaded));
     need.forEach(g=>{if(g.final)g.finalLoaded=true});
-    await Promise.all(need.map(g=>loadSummary(g).catch(()=>{})));
-    delay=liveGames.some(g=>g.inp)?10000:60000;
+    await Promise.all(need.map(g=>loadSummary(g).then(()=>{g.lastSum=Date.now();g.sumScore=g.as+'-'+g.hs}).catch(()=>{})));
+    delay=liveGames.some(g=>g.inp)?3500:liveGames.some(g=>g.pre&&g.date&&new Date(g.date)-now<1800000)?15000:60000;
   }catch(e){if(!liveGames.length){liveState='error';liveErr=String(e)}delay=20000}
   polling=false;hideSplash();
-  if(mode==='live'){pickCur();updateTicker();render();clearTimeout(pollT);pollT=setTimeout(pollLive,document.hidden?45000:delay)}
+  if(mode==='live'){pickCur();updateTicker();render();clearTimeout(pollT);pollT=setTimeout(pollLive,document.hidden?30000:delay)}
 }
 function liveBox(g){
   if(g.pre)return '<div class="pad note">The box score fills in after kickoff.</div>';
   if(!g.sumDone)return '<div class="pad note">Loading the box score.</div>';
   const qs=['a','h'].map(s=>[`${badge(tm(g,s),'s')} ${tm(g,s)}`,...g.qs[s],s==='a'?g.as:g.hs]);
   const line=tbl(['Team','1','2','3','4','T'],qs);
-  const A=g.ts.a,H=g.ts.h;
-  const cmp=(label,a,h)=>{const t=Math.max(1,Math.abs(a)+Math.abs(h));return `<div class="cmp"><b>${a}</b><span>${label}</span><b>${h}</b><div class="bar"><i style="width:${Math.max(2,Math.abs(a)/t*100)}%;background:${tc(g.a)}"></i><i style="width:${Math.max(2,Math.abs(h)/t*100)}%;background:${tc(g.h)}"></i></div></div>`};
-  const stats=cmp('Total yards',A.pass+A.rush,H.pass+H.rush)+cmp('Passing yards',A.pass,H.pass)+cmp('Rushing yards',A.rush,H.rush)+cmp('First downs',A.fd,H.fd)+cmp('Turnovers',A.to,H.to)+cmp('Sacks taken',A.sack,H.sack);
   const GN={passing:'Passing',rushing:'Rushing',receiving:'Receiving',fumbles:'Fumbles',defensive:'Defense',interceptions:'Interceptions',kickReturns:'Kick returns',puntReturns:'Punt returns',kicking:'Kicking',punting:'Punting'};
-  const lm={};g.tstats.h.forEach(r=>{lm[r[0]]=r[1]});
-  const full=g.tstats.a.length?tbl([g.a,'Stat',g.h],g.tstats.a.map(r=>[r[1],r[0],lm[r[0]]==null?'-':lm[r[0]]])):'';
   const sel=bt==='h'?'h':'a',T=tm(g,sel);
-  let players=`<div class="sh">${badge(T,'s')} ${NICK[T]||T} player stats</div>`;
+  const ts=g.tstats[sel].length?tbl([NICK[T]||T,'Team stat'],g.tstats[sel].map(r=>[r[0],r[1]])):'<div class="pad note">No team stats yet.</div>';
   const groups=g.boxAll[sel];
-  players+=groups.length?groups.map(gr=>tbl([GN[gr.name]||gr.name,...gr.labels],gr.rows)).join(''):'<div class="pad note">No stats yet.</div>';
-  return `<div class="sh">Line score</div>${line}<div class="sh">Team stats</div>${stats}${full?`<div class="sh">All team stats</div>${full}`:''}${teamChips(g)}${players}<div style="height:8px"></div>`;
+  const pl=groups.length?groups.map(gr=>tbl([GN[gr.name]||gr.name,...gr.labels],gr.rows)).join(''):'<div class="pad note">No player stats yet.</div>';
+  return `<div class="sh">Line score</div>${line}${teamChips(g)}<div class="sh">${badge(T,'s')} ${NICK[T]||T} team stats</div>${ts}<div class="sh">${badge(T,'s')} ${NICK[T]||T} player stats</div>${pl}<div style="height:8px"></div>`;
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

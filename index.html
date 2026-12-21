@@ -288,6 +288,8 @@ textarea,input{background:var(--s2);color:var(--txt);border:1.5px solid var(--bd
 #splash .bar2{background:#34302A}
 .cdw .cdn{font-family:var(--slab)}
 .hero .trow .sc{font-size:42px}
+.tk{animation:none;padding:0 0 0 44px;will-change:transform}
+.ti{padding:9px 20px;margin:0;touch-action:manipulation}.ti:active{opacity:.6}
 </style>
 
 
@@ -454,9 +456,32 @@ function notify(e,g){
   clearTimeout(notify.t);notify.t=setTimeout(()=>el.classList.remove('in'),4300);
 }
 
+// Running ticker. Uses the Web Animations API so it keeps moving on phones with Reduce Motion on (at half speed there).
+let tkAnim=null,tkHalf=0,tkN=0;
+const tkInner=g=>`<i class="dt" style="background:${tc(g.a)}"></i><b>${g.a}</b>${g.pre?'':' '+g.as}<i class="dt" style="background:${tc(g.h)}"></i><b>${g.h}</b>${g.pre?'':' '+g.hs}<em>${g.pre?esc(g.when||'Soon'):g.final?'FINAL':qn(g)}</em>${!g.final&&!g.pre&&g.yl>=80?'<u>RED ZONE</u>':''}`;
+function tkLayout(){
+  const el=$('tk'),k=el?el.children:[];
+  if(!el||!tkN||k.length<=tkN||!el.animate)return;
+  const w=k[tkN].getBoundingClientRect().left-k[0].getBoundingClientRect().left;
+  if(!(w>0)||(tkAnim&&Math.abs(w-tkHalf)<.5))return;
+  let x=0,run=true;
+  if(tkAnim){const d=tkAnim.effect.getTiming().duration;x=((tkAnim.currentTime||0)%d)/d*tkHalf;run=tkAnim.playState!=='paused';tkAnim.cancel()}
+  tkHalf=w;
+  const slow=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches,dur=w/(slow?28:55)*1000;
+  tkAnim=el.animate([{transform:'translateX(0)'},{transform:`translateX(${-w}px)`}],{duration:dur,iterations:Infinity});
+  tkAnim.currentTime=Math.min(x,w)/w*dur;if(!run)tkAnim.pause();
+}
 function updateTicker(){
-  const h=games.map(g=>`<button class="ti" data-open="${g.id}"><i class="dt" style="background:${tc(g.a)}"></i><b>${g.a}</b> ${g.as}<i class="dt" style="background:${tc(g.h)}"></i><b>${g.h}</b> ${g.hs}<em>${g.pre?esc(g.when||'Soon'):g.final?'FINAL':qn(g)}</em>${!g.final&&g.yl>=80?'<u>RED ZONE</u>':''}</button>`).join('');
-  const el=$('tk');if(el&&el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h+h}
+  const el=$('tk');if(!el)return;
+  const ids=games.map(g=>g.id).join()+mode,cp=games.length?Math.max(2,Math.ceil(900/(games.length*150))+1):0;
+  if(el.dataset.ids!==ids){
+    el.dataset.ids=ids;tkN=games.length;
+    if(tkAnim){tkAnim.cancel();tkAnim=null}
+    el.innerHTML=Array.from({length:cp},(_,c)=>games.map(g=>`<button class="ti" data-open="${g.id}" data-stats="1"${c?' tabindex="-1" aria-hidden="true"':''}></button>`).join('')).join('');
+  }
+  // only touch the games that changed, so a tap never lands on a button that was just replaced
+  for(let n=0;n<el.children.length;n++){const b=el.children[n],h=tkInner(games[n%tkN]);if(b._h!==h){b._h=h;b.innerHTML=h}}
+  tkLayout();
 }
 function celebrate(e,g){
   const el=$('fx');if(!el)return;
@@ -620,13 +645,27 @@ function boxPane(g){
   });
   return `<div class="sh">Line score</div>${line}${teamChips(g)}<div class="sh">Team stats</div>${stats}${players}<div style="height:8px"></div>`;
 }
+// timed redraws wait while a finger is down, so taps and swipes are never lost
+let touching=false,touchEnd=0;
+const autoRender=()=>{if(!touching&&Date.now()-touchEnd>400)render()};
 function render(){
-  $('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]&&detail===null?'on':''}"><svg viewBox="0 0 24 24">${ICON[t[0]]}</svg>${t[1]}</button>`).join('');
+  const TB=$('tabs'),th=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]&&detail===null?'on':''}"><svg viewBox="0 0 24 24">${ICON[t[0]]}</svg>${t[1]}</button>`).join('');if(TB._h!==th){TB._h=th;TB.innerHTML=th}
   const ae=document.activeElement;if(detail===null&&tab==='team'&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||''))return;
-  $('view').innerHTML=detail!==null?detailView(games[detail]):({feed:feedView,scores:scoresView,team:teamView,plan:planView})[tab]();
+  const V=$('view'),html=detail!==null?detailView(games[detail]):({feed:feedView,scores:scoresView,team:teamView,plan:planView})[tab](),key=mode+tab+detail+dtab;
+  if(html!==V._h||key!==V._k){
+    const pos=key===V._k?[...V.querySelectorAll('.strip,.chips')].map(x=>x.scrollLeft):[];
+    V.innerHTML=html;V._h=html;V._k=key;
+    V.querySelectorAll('.strip,.chips').forEach((x,i)=>{if(pos[i])x.scrollLeft=pos[i]});
+  }
   const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>'+(lastPoll?' · '+Math.max(0,Math.round((Date.now()-lastPoll)/1000))+'s':'')+(lagMs!=null?' · lag '+Math.max(0,Math.round(lagMs/1000))+'s':''):'· Demo mode';
 }
 // ---------- events ----------
+const tkHold=on=>{if(tkAnim)on?tkAnim.pause():tkAnim.play()};
+document.addEventListener('touchstart',e=>{touching=true;if(e.target.closest('.ticker'))tkHold(true)},{passive:true});
+['touchend','touchcancel'].forEach(n=>document.addEventListener(n,e=>{touching=e.touches.length>0;touchEnd=Date.now();if(!touching)setTimeout(()=>{if(!touching)tkHold(false)},450)},{passive:true}));
+document.querySelector('.ticker').addEventListener('mouseenter',()=>{if(matchMedia('(hover:hover)').matches)tkHold(true)});
+document.querySelector('.ticker').addEventListener('mouseleave',()=>tkHold(false));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tkLayout);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-open],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-mdel],[data-more],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
   const d=t.dataset;
@@ -641,7 +680,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='slrf'){sleeperRefresh().then(()=>{slMsg='Updated just now';render()}).catch(()=>{slMsg='Could not reach Sleeper. Try again.';render()});slMsg='Refreshing.';render()}
   else if(t.id==='slclr'){sleeper.leagues=sleeper.leagues.filter(L=>L.src==='manual');sleeper.user='';sleeper.uid='';sleeper.at=0;tl='all';slMsg='';slSave();slRebuild();render()}
   else if(d.mode){setMode(d.mode==='toggle'?(mode==='live'?'demo':'live'):d.mode)}
-  else if(d.open!==undefined){detail=+d.open;dtab='plays';pf='all';bt='a';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
+  else if(d.open!==undefined){detail=+d.open;dtab=d.stats?'box':'plays';pf='all';bt='a';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
   else if(d.back){detail=null;render()}
   else if(d.dtab){dtab=d.dtab;render()}
   else if(d.pf){pf=d.pf;render()}
@@ -801,7 +840,7 @@ async function pollLive(){
     delay=liveGames.some(g=>g.inp)?3500:liveGames.some(g=>g.pre&&g.date&&new Date(g.date)-now<1800000)?15000:60000;
   }catch(e){if(!liveGames.length){liveState='error';liveErr=String(e)}delay=20000}
   polling=false;hideSplash();
-  if(mode==='live'){pickCur();updateTicker();render();clearTimeout(pollT);pollT=setTimeout(pollLive,document.hidden?30000:delay)}
+  if(mode==='live'){pickCur();updateTicker();autoRender();clearTimeout(pollT);pollT=setTimeout(pollLive,document.hidden?30000:delay)}
 }
 function liveBox(g){
   if(g.pre)return '<div class="pad note">The box score fills in after kickoff.</div>';
@@ -984,7 +1023,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 12</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 13</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}
@@ -1005,7 +1044,7 @@ setInterval(()=>{
   if(!games[cur])cur=0;
   if(games.length&&!pinned&&Date.now()>lockUntil){let b=cur;games.forEach(g=>{if(g.heat>games[b].heat+15)b=g.id});cur=b}
   updateTicker();
-  if(tab!=='plan'||detail!==null)render();
+  if(tab!=='plan'||detail!==null)autoRender();
 },1300);
 ready=true;feed.length=0;
 games=liveGames;roster=rosterLive;

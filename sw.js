@@ -1,4 +1,4 @@
-const C='blitzwire-v12',SHELL=['./','index.html','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','fonts/slab-700.woff2','fonts/slab-800.woff2','fonts/slab-900.woff2','fonts/cond-500.woff2','fonts/cond-600.woff2','fonts/cond-700.woff2'];
+const C='blitzwire-v13',SHELL=['./','index.html','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','fonts/slab-700.woff2','fonts/slab-800.woff2','fonts/slab-900.woff2','fonts/cond-500.woff2','fonts/cond-600.woff2','fonts/cond-700.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

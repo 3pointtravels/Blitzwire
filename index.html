@@ -118,8 +118,8 @@ textarea{width:100%;min-height:90px;background:var(--s2);color:var(--txt);border
 .utabs{display:flex;border-bottom:1px solid var(--line);padding:0 6px}
 .utabs button{flex:1;text-align:center;padding:12px 4px;font-weight:700;font-size:14px;color:var(--mut);border-bottom:3px solid transparent}
 .utabs button.on{color:#fff;border-bottom-color:var(--red)}
-.chips{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
-.chip{padding:5px 12px;border-radius:99px;background:var(--s2);font-size:12px;font-weight:600;color:var(--mut)}
+.chips{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;white-space:nowrap;padding:7px 14px;border-radius:99px;background:var(--s2);font-size:12px;font-weight:600;color:var(--mut)}
 .chip.on{background:#fff;color:#000}
 .tb{width:100%;border-collapse:collapse;font-size:13px}
 .tb th{font-size:11px;font-weight:600;color:var(--mut);text-align:right;padding:6px 14px 6px 0;text-transform:uppercase;letter-spacing:.04em}
@@ -772,7 +772,7 @@ async function sleeperRefresh(){
   await sleeperMatchups().catch(()=>{});
 }
 async function sleeperMatchups(){
-  if(!sleeper.week)return;
+  if(!sleeper.week||sleeper.leagues.some(L=>L.src!=='manual'&&!L.rid)){if(sleeper.uid&&!sleeper._fix){sleeper._fix=1;await sleeperRefresh();sleeper._fix=0}return}
   await Promise.all(sleeper.leagues.filter(L=>L.src!=='manual'&&L.rid).map(async L=>{
     const m=await jget(SL+'league/'+L.id+'/matchups/'+sleeper.week);
     const me=(m||[]).find(x=>x.roster_id===L.rid);
@@ -945,7 +945,7 @@ games=liveGames;roster=rosterLive;
 let m0='live';try{m0=localStorage.getItem('pylon_mode')||'live'}catch(e){}
 if(m0==='demo'){setMode('demo');hideSplash()}else pollLive();
 updateTicker();render();
-if(sleeper.uid&&Date.now()-sleeper.at>1800000)sleeperRefresh().then(()=>render()).catch(()=>{});
+if(sleeper.uid&&(Date.now()-sleeper.at>1800000||!sleeper.week||sleeper.leagues.some(L=>L.src!=='manual'&&!L.rid)))sleeperRefresh().then(()=>render()).catch(()=>{});
 setInterval(()=>{if(mode==='live'&&sleeper.uid&&!document.hidden&&Date.now()-sleeper.at>1800000)sleeperRefresh().catch(()=>{})},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='live'){clearTimeout(pollT);pollLive()}});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

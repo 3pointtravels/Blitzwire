@@ -431,6 +431,13 @@ const add=(n,v)=>{pts[n]=(pts[n]||0)+v};
 function addPts(g,side,n){if(side==='a')g.as+=n;else g.hs+=n;g.qs[side][Math.min(3,g.q-1)]+=n}
 function flip(g,o,yl){g.poss=o;g.yl=Math.max(1,Math.min(99,yl));g.down=1;g.dist=Math.min(10,100-g.yl)}
 function clockTick(g,s){g.clock-=s+ri(0,18);if(g.clock<=0){g.q++;if(g.q>4){g.final=true;g.wait=6;g.q=4;g.clock=0;g.last='Final'}else g.clock=900}}
+const fxQ=[];
+function fxShow(e,s){
+  fxUntil=Date.now()+3000;
+  if(!pinned){cur=s.id;lockUntil=Date.now()+6500}
+  celebrate(e,s);
+}
+setInterval(()=>{if(fxQ.length&&Date.now()>fxUntil){const n=fxQ.shift();if(Date.now()-n[0].t<20000)fxShow(...n)}},200);
 function emit(g,type,text,names,team){
   if(type!=='RZ'){g.last=text;g._t=type}
   const mine=names.some(isMine);
@@ -440,12 +447,15 @@ function emit(g,type,text,names,team){
   g.boost=Math.max(g.boost,{TD:95,TURN:65,BIG:55,FG:40,RZ:25}[type]||0);
   if(type==='TD'||type==='FG')bump[g.id]=tick;
   if(type==='RZ'&&!mine)return;
-  if(type==='FG'&&!mine&&Math.random()<.4)return;
+  if(mode==='demo'&&type==='FG'&&!mine&&Math.random()<.4)return;
   const now=Date.now();
   if(!pinned&&(now>lockUntil||(mine&&fantasyPriority))){cur=g.id;lockUntil=now+6500}
   if(ready&&type!=='RZ'){
-    const big=(type==='TD'||(mine&&(type==='BIG'||type==='TURN')))&&(cur===g.id||mine)&&now>fxUntil;
-    if(big){fxUntil=now+4800;celebrate(e,g)}
+    // every touchdown and big play takes over the screen; back to back ones wait their turn. Pinned keeps other games quiet.
+    const big=(type==='TD'||type==='BIG'||(mine&&type==='TURN'))&&(!pinned||cur===g.id||mine);
+    const snap={id:g.id,a:g.a,h:g.h,as:g.as,hs:g.hs};
+    if(big&&now>fxUntil&&!fxQ.length)fxShow(e,snap);
+    else if(big&&fxQ.length<3)fxQ.push([e,snap]);
     else if(type==='TD'||mine||cur===g.id)notify(e,g);
   }
 }
@@ -1103,7 +1113,7 @@ function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e
 setTimeout(hideSplash,6000);
 function setMode(m){
   if(m===mode)return;
-  mode=m;feed.length=0;detail=null;lastShown=-1;fxUntil=0;pinned=false;clearTimeout(pollT);
+  mode=m;feed.length=0;fxQ.length=0;detail=null;lastShown=-1;fxUntil=0;pinned=false;clearTimeout(pollT);
   const f=$('fx');if(f){f.className='';f.innerHTML=''}const a=$('al');if(a)a.classList.remove('in');
   if(m==='live'){games=liveGames;roster=rosterLive;cur=0;pickCur();pollLive()}
   else{games=simGames;roster=rosterDemo;cur=0;lockUntil=0;if(!roster.length||!roster.every(n=>findPlayer(n)))roster=rosterDemo=defaultRoster()}

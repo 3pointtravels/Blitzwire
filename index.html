@@ -364,7 +364,10 @@ main{padding:0}
 #fx .fs{position:absolute;left:0;right:0;bottom:0;display:flex;background:#0A0A0B;color:#fff;justify-content:center;align-items:center;gap:16px;font:900 38px/1 var(--slab);padding:18px 16px calc(18px + var(--safe-b));animation:rise .35s .25s both}
 #fx .fs span{display:flex;align-items:center;gap:10px;font:800 30px/1 var(--cond)}#fx .fs .bd{width:44px;height:44px;animation:none}
 #splash{background:var(--bg)}
-main>.card:first-child{padding-top:18px}main>.dh+.card{padding-top:0}
+main>.card:first-child{padding-top:18px}
+.lastp small{display:block;font:700 15px/1 var(--cond);color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px}.lastp{padding-bottom:12px}
+.rj{height:70px}.rj button{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + var(--safe-b));z-index:6;width:calc(100% - 32px);max-width:448px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--red);color:#0A0A0B;border-radius:4px;padding:15px;font:800 20px/1 var(--cond);text-transform:uppercase;letter-spacing:.02em;box-shadow:0 0 0 12px #0A0A0B}
+.rj i{width:10px;height:10px;border-radius:50%;background:#0A0A0B;animation:pulse 1.4s infinite}main>.dh+.card{padding-top:0}
 </style>
 
 
@@ -699,10 +702,11 @@ function detailView(g){
   const hs=bump[g.id]===tick,l=g.as<g.hs?'a':g.hs<g.as?'h':'';
   const head=`<div class="dh"><button data-back="1" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div>${g.a} at ${g.h}<small>${status(g)}${!g.final&&g.yl>=80?' · Red zone':''}</small></div></div>`;
   const half=s=>{const A=tm(g,s);return `<div class="h ${!g.pre&&l===s?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<b>${NICK[A]}</b>${g.pre?'':`<div class="big">${s==='a'?g.as:g.hs}</div>`}</div>`};
-  const sb=`<div class="card ${hs?'bump':''}"><div class="po d">${half('a')}${half('h')}${g.pre?`<div class="mid"><small>Kickoff in<br>${esc(g.when||'')}</small><span id="cdn" data-t="${esc(g.date||'')}">${cdText(g.date)}</span></div>`:''}</div>
-  ${(g.final||g.pre)?'':`<div class="down">${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist} at ${spotTxt(g,g.poss,g.yl)}<button class="seg" style="padding:7px 11px;font:700 15px/1 var(--cond);color:#fff;text-transform:uppercase" data-jump="${g.id}">Watch in live feed</button></div>${fieldSVG(g)}`}
+  const bar2=s=>{const A=tm(g,s);return `<div class="tbar ${l===s?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<div class="n">${NICK[A]}${g.poss===s?'<small><i class="ball"></i>Has the ball</small>':''}</div><div class="sc">${s==='a'?g.as:g.hs}</div></div>`};
+  const sb=`<div class="card ${hs?'bump':''}"><div class="po d">${g.pre||g.final?half('a')+half('h'):`<div style="grid-column:1/3">${bar2('a')}${bar2('h')}</div>`}${g.pre?`<div class="mid"><small>Kickoff in<br>${esc(g.when||'')}</small><span id="cdn" data-t="${esc(g.date||'')}">${cdText(g.date)}</span></div>`:''}</div>
+  ${(g.final||g.pre)?'':`<div class="down">${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist} at ${spotTxt(g,g.poss,g.yl)}${g.yl>=80?'<span class="rz">Red zone</span>':''}</div>${fieldSVG(g)}<div class="lastp"><small>Last play</small>${esc(g.last)}</div>`}
   <div class="utabs"><button data-dtab="plays" class="${dtab==='plays'?'on':''}">Plays</button><button data-dtab="box" class="${dtab==='box'?'on':''}">Box score</button></div>`;
-  return head+sb+(dtab==='plays'?playsPane(g):boxPane(g))+'</div>';
+  return head+sb+(dtab==='plays'?playsPane(g):boxPane(g))+'</div>'+(games.some(x=>!x.pre&&!x.final)?'<div class="rj"><button data-rejoin="1"><i></i>Back to live jumping</button></div>':'');
 }
 function playsPane(g){
   const f={all:()=>true,score:p=>p.type==='TD'||p.type==='FG',big:p=>p.type==='TD'||p.type==='BIG'||p.type==='TURN'}[pf];
@@ -750,7 +754,7 @@ document.querySelector('.ticker').addEventListener('mouseenter',()=>{if(matchMed
 document.querySelector('.ticker').addEventListener('mouseleave',()=>tkHold(false));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tkLayout);
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-open],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-mdel],[data-more],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-open],[data-rejoin],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-mdel],[data-more],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
   const d=t.dataset;
   if(d.tab){tab=d.tab;detail=null;render();scrollTo(0,0)}
   else if(d.bt){bt=d.bt;render()}
@@ -764,6 +768,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='slclr'){sleeper.leagues=sleeper.leagues.filter(L=>L.src==='manual');sleeper.user='';sleeper.uid='';sleeper.at=0;tl='all';slMsg='';slSave();slRebuild();render()}
   else if(d.mode){setMode(d.mode==='toggle'?(mode==='live'?'demo':'live'):d.mode)}
   else if(d.open!==undefined){detail=+d.open;dtab=d.stats?'box':'plays';pf='all';bt='a';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
+  else if(d.rejoin){detail=null;tab='feed';pinned=false;lockUntil=0;let b=cur;games.forEach(g=>{if(!g.pre&&!g.final&&(!games[b]||games[b].final||g.heat>games[b].heat))b=g.id});cur=b;render();scrollTo(0,0)}
   else if(d.back){detail=null;render()}
   else if(d.dtab){dtab=d.dtab;render()}
   else if(d.pf){pf=d.pf;render()}
@@ -1106,7 +1111,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 15</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 16</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

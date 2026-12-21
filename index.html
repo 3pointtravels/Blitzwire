@@ -224,9 +224,9 @@ body{background:radial-gradient(720px 380px at 50% -90px,rgba(232,40,58,.24),tra
 .cdw .cdn{font-size:44px;font-weight:800;letter-spacing:-.045em;line-height:1.05}
 .cdw .cdm{margin-top:6px;font-weight:700}
 </style>
-<div id="splash"><div class="sp"><svg viewBox="0 0 200 200" width="96" height="96" role="img" aria-label="Blitzwire logo"><rect width="200" height="200" rx="46" fill="#17171C"/><rect x="58" y="24" width="84" height="9" fill="#FF6A1A"/><rect x="58" y="40" width="84" height="9" fill="#FF6A1A"/><path fill-rule="evenodd" fill="#FFFFFF" transform="translate(0,14)" d="M58 156 V44 H112 A30 30 0 0 1 112 104 H118 A26 26 0 0 1 118 156 Z M88 66 H110 A12 12 0 0 1 110 90 H88 Z M88 120 H114 A11 11 0 0 1 114 142 H88 Z"/></svg><div class="pw2">blitzwire<b>.</b></div><div class="tg2">All the big plays.</div><div class="bar2"><i></i></div></div></div>
+<div id="splash"><div class="sp"><svg viewBox="0 0 200 200" width="96" height="96" role="img" aria-label="Blitzwire logo"><rect width="200" height="200" rx="46" fill="#17171C"/><rect x="56" y="40" width="30" height="120" fill="#FFFFFF"/><circle cx="112" cy="116" r="29" fill="none" stroke="#FFFFFF" stroke-width="26"/><rect x="56" y="124" width="30" height="7" fill="#FF6A1A"/><rect x="56" y="140" width="30" height="7" fill="#FF6A1A"/></svg><div class="pw2">blitzwire<b>.</b></div><div class="tg2">All the big plays.</div><div class="bar2"><i></i></div></div></div>
 <div id="app">
-  <div class="top"><header class="bar"><div class="wm"><svg viewBox="0 0 200 200" width="30" height="30" role="img" aria-label="Blitzwire logo"><rect width="200" height="200" rx="46" fill="#17171C"/><rect x="58" y="24" width="84" height="9" fill="#FF6A1A"/><rect x="58" y="40" width="84" height="9" fill="#FF6A1A"/><path fill-rule="evenodd" fill="#FFFFFF" transform="translate(0,14)" d="M58 156 V44 H112 A30 30 0 0 1 112 104 H118 A26 26 0 0 1 118 156 Z M88 66 H110 A12 12 0 0 1 110 90 H88 Z M88 120 H114 A11 11 0 0 1 114 142 H88 Z"/></svg><span class="pw">blitzwire<b>.</b></span></div><div class="meta"><span class="dot"></span><span id="livecount"></span><button id="modeLbl" data-mode="toggle" aria-label="Switch between live and demo"></button></div></header>
+  <div class="top"><header class="bar"><div class="wm"><svg viewBox="0 0 200 200" width="30" height="30" role="img" aria-label="Blitzwire logo"><rect width="200" height="200" rx="46" fill="#17171C"/><rect x="56" y="40" width="30" height="120" fill="#FFFFFF"/><circle cx="112" cy="116" r="29" fill="none" stroke="#FFFFFF" stroke-width="26"/><rect x="56" y="124" width="30" height="7" fill="#FF6A1A"/><rect x="56" y="140" width="30" height="7" fill="#FF6A1A"/></svg><span class="pw">blitzwire<b>.</b></span></div><div class="meta"><span class="dot"></span><span id="livecount"></span><button id="modeLbl" data-mode="toggle" aria-label="Switch between live and demo"></button></div></header>
   <div class="ticker"><div class="tk" id="tk"></div></div></div>
   <main id="view"></main>
 </div>
@@ -917,7 +917,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 9</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 10</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

@@ -172,8 +172,8 @@ body{background:radial-gradient(720px 380px at 50% -90px,rgba(232,40,58,.24),tra
 .pts{font-family:var(--disp);font-size:24px}
 .live{font-family:var(--disp);font-size:15px;letter-spacing:.08em}
 #fx{position:fixed;inset:0;z-index:30;pointer-events:none;display:none;overflow:hidden}
-#fx.on{display:block;animation:fxio 2.7s forwards}
-@keyframes fxio{0%{opacity:0}6%{opacity:1}86%{opacity:1}100%{opacity:0}}
+#fx.on{display:block;animation:fxio 5s forwards}
+@keyframes fxio{0%{opacity:0}4%{opacity:1}93%{opacity:1}100%{opacity:0}}
 #fx .dim{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,rgba(0,0,0,.5),rgba(0,0,0,.9))}
 #fx .wipe{position:absolute;left:-25%;right:-25%;top:27%;height:36%;background:linear-gradient(100deg,var(--c),color-mix(in srgb,var(--c) 62%,#000));transform:skewX(-14deg) translateX(-140%);animation:wipein .45s cubic-bezier(.2,.9,.2,1) .05s forwards;box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.3)}
 @keyframes wipein{to{transform:skewX(-14deg) translateX(0)}}
@@ -354,7 +354,7 @@ main{padding:0}
 #fx{background:var(--c)}
 #fx .rp{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;color:rgba(0,0,0,.2)}
 #fx .rp b{font:800 27.2vw/.8 var(--cond);white-space:nowrap;text-transform:uppercase;letter-spacing:-.01em;margin-left:-3vw}
-#fx .rp b:nth-child(odd){animation:rpl 2.8s linear}#fx .rp b:nth-child(even){animation:rpr 2.8s linear}
+#fx .rp b:nth-child(odd){animation:rpl 5s linear}#fx .rp b:nth-child(even){animation:rpr 5s linear}
 @keyframes rpl{from{transform:translateX(0)}to{transform:translateX(-14vw)}}@keyframes rpr{from{transform:translateX(-14vw)}to{transform:none}}
 #fx .cc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
 #fx .cc .bd{width:min(68vw,300px);height:auto;aspect-ratio:1;animation:slam .42s cubic-bezier(.2,1.4,.4,1) both}
@@ -436,11 +436,11 @@ function flip(g,o,yl){g.poss=o;g.yl=Math.max(1,Math.min(99,yl));g.down=1;g.dist=
 function clockTick(g,s){g.clock-=s+ri(0,18);if(g.clock<=0){g.q++;if(g.q>4){g.final=true;g.wait=6;g.q=4;g.clock=0;g.last='Final'}else g.clock=900}}
 const fxQ=[];
 function fxShow(e,s){
-  fxUntil=Date.now()+3000;
+  fxUntil=Date.now()+5200;
   if(!pinned){cur=s.id;lockUntil=Date.now()+6500}
   celebrate(e,s);
 }
-setInterval(()=>{if(fxQ.length&&Date.now()>fxUntil){const n=fxQ.shift();if(Date.now()-n[0].t<20000)fxShow(...n)}},200);
+setInterval(()=>{if(fxQ.length&&Date.now()>fxUntil){const n=fxQ.shift();if(Date.now()-n[0].t<30000)fxShow(...n)}},200);
 function emit(g,type,text,names,team){
   if(type!=='RZ'){g.last=text;g._t=type}
   const mine=names.some(isMine);
@@ -541,7 +541,7 @@ function notify(e,g){
   el.className='al'+(e.mine?' mine':'');el.dataset.jump=g.id;
   el.innerHTML=`${badge(e.team)}<div class="at"><b>${e.mine?(e.nl>1?'YOUR PLAYER · '+e.nl+' LEAGUES · ':'YOUR PLAYER · '):''}${lab} · ${g.a} @ ${g.h}</b>${esc(e.text)}</div><em>now</em>`;
   void el.offsetWidth;el.classList.add('in');
-  clearTimeout(notify.t);notify.t=setTimeout(()=>el.classList.remove('in'),4300);
+  clearTimeout(notify.t);notify.t=setTimeout(()=>el.classList.remove('in'),5000);
 }
 
 // Running ticker. Uses the Web Animations API so it keeps moving on phones with Reduce Motion on (at half speed there).
@@ -580,7 +580,7 @@ function celebrate(e,g){
   el.style.setProperty('--c',c);
   el.innerHTML=`<div class="rp">${`<b>${NICK[e.team]} ${NICK[e.team]} ${NICK[e.team]}</b>`.repeat(9)}</div><div class="cc">${e.mine?'<div class="mine">Your player'+(e.nl>1?', '+e.nl+' leagues':'')+'</div>':''}${badge(e.team,'l')}<div class="ttl">${lab}</div><div class="pl2">${esc(e.text)}</div></div><div class="fs"><span>${badge(g.a)}${g.a}</span>${g.as}<i style="all:unset;opacity:.4">|</i>${g.hs}<span>${g.h}${badge(g.h)}</span></div>`;
   el.className='on';
-  clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>{el.className='';el.innerHTML=''},2800);
+  clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>{el.className='';el.innerHTML=''},5000);
 }
 // ---------- shared pieces ----------
 const PC={ARI:'#97233F',ATL:'#A71930',BAL:'#33207C',BUF:'#0F3FA0',CAR:'#0077B5',CHI:'#13233F',CIN:'#C9440A',CLE:'#5A2D0C',DAL:'#12356F',DEN:'#C2410C',DET:'#0069A8',GB:'#1F4D36',HOU:'#0B2338',IND:'#0E3F86',JAX:'#00636F',KC:'#C8102E',LV:'#3A3D42',LAC:'#0072B1',LAR:'#1A3F9C',MIA:'#007A82',MIN:'#4F2683',NE:'#0C2A55',NO:'#76623A',NYG:'#173A8F',NYJ:'#125740',PHI:'#0B5359',PIT:'#8A6400',SF:'#A3121B',SEA:'#1D5C2E',TB:'#B0131A',TEN:'#2C6CB0',WSH:'#6B1A1A'};
@@ -1111,7 +1111,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 16</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 17</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

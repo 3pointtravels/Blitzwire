@@ -716,9 +716,9 @@ function planView(){
 }
 // last few plays, shown right under the field
 function recentPlays(g){
-  let L=g.log.slice(0,5);
-  const key=t=>String(t).replace(/\s+/g,' ').trim().slice(0,100);
-  if(g.last&&!L.some(p=>key(p.text)===key(g.last)))L=[{q:g.q,c:g.clock,text:g.last},...L].slice(0,5);
+  const L=[];
+  for(const p of g.log){if(!L.some(x=>x.q===p.q&&x.c===p.c&&samePlay(x.text,p.text)))L.push(p);if(L.length===5)break}
+  if(g.last&&!L.some(p=>samePlay(p.text,g.last))){L.unshift({q:g.q,c:g.clock,text:g.last});L.length=Math.min(L.length,5)}
   return `<div class="recent"><small>Last plays</small>${L.map(p=>`<div class="rp1${p.type==='TD'?' td':''}"><i>Q${p.q} ${fmt(p.c)}</i><span>${esc(p.text)}</span></div>`).join('')}</div>`;
 }
 // ----- game detail -----
@@ -860,7 +860,7 @@ function applyScoreboard(sb){
     if(g.inp&&sit){
       if(sit.possession){g.poss=String(sit.possession)===String(g.tid.a)?'a':'h'}
       applyPos(g,sit,g.poss==='a'?g.a:g.h);
-      if(sit.lastPlay&&sit.lastPlay.text)g.last=sit.lastPlay.text;
+      if(sit.lastPlay&&sit.lastPlay.text)g.last=tidy(sit.lastPlay.text);
     }
     if(!g.last)g.last=g.final?'Final':g.pre?'Pregame':'';
   });
@@ -899,9 +899,14 @@ function applyBox(g,s){
   Object.keys(raw).forEach(nm=>{const R=raw[nm];STAT[nrm(nm)]=R;pts[nm]=R.pyd*.04+R.ptd*4-R.int*2+R.ryd*.1+R.rtd*6+R.rec+R.recyd*.1+R.rectd*6-R.fum*2});
 }
 const SKIP=/end (of )?(period|quarter|half|game)|timeout|two.?minute|coin toss|official/i;
+// scorer's wording that fans don't need, and one key per play so a repeat from the feed is skipped
+const tidy=t=>String(t||'').replace(/\s*\(Aborted\)/gi,'').replace(/\s+/g,' ').trim();
+const playKey=t=>tidy(t).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,60);
+// same play if one wording is the start of the other (the feed often adds detail on a resend)
+const samePlay=(a,b)=>{const x=playKey(a),y=playKey(b);return x.startsWith(y)||y.startsWith(x)};
 function handlePlay(g,p,fire){
   const dA=(p.awayScore||0)-g.pAS,dH=(p.homeScore||0)-g.pHS;g.pAS=p.awayScore||0;g.pHS=p.homeScore||0;
-  const ty=(p.type&&p.type.text)||'',tx=(p.text||'').replace(/\s+/g,' ').trim();
+  const ty=(p.type&&p.type.text)||'',tx=tidy(p.text);
   if(!tx||SKIP.test(ty))return;
   const st=p.start||{},en=p.end||{};
   const offId=st.team&&st.team.id?String(st.team.id):'';
@@ -913,6 +918,9 @@ function handlePlay(g,p,fire){
   else if(!p.isPenalty&&(p.statYardage||0)>=25&&/pass|rush|reception|scramble/i.test(ty))type='BIG';
   const q=(p.period&&p.period.number)||g.q,c=secs(p.clock&&p.clock.displayValue);
   const team=type==='TD'||type==='FG'?tm(g,sc):type==='TURN'?DEF:OFF;
+  // ESPN can send the same play again under a new id: no second listing, no second alert
+  const old=g.log.find(x=>x.q===q&&x.c===c&&samePlay(x.text,tx));
+  if(old){if(tx.length>old.text.length)old.text=tx.slice(0,170);return}
   g.log.unshift({q,c,d:st.down||0,dist:st.distance||0,spot:st.possessionText||'',team:type==='TURN'?OFF:team,text:tx.slice(0,170),type});
   if(g.log.length>400)g.log.length=400;
   if(fire&&p.wallclock){const d=Date.now()-Date.parse(p.wallclock);if(d>-5000&&d<600000)lagMs=lagMs==null?d:Math.round(lagMs*.6+d*.4)}
@@ -1136,7 +1144,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 18</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 19</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

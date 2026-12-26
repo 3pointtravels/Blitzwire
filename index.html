@@ -737,7 +737,7 @@ function planView(){
   ${R('NEXT','Logos and video','Team badges here are placeholders. Real logos and game video need licenses.')}</div>`}`;
 }
 // ---------- call the next play (solo, kept on this phone) ----------
-const GM_WINDOW=20000,GM_LATE=5000;
+const GM_WINDOW=20000;
 let gm={tab:'plays',games:{},pick:{},res:{},open:{}};
 try{const x=JSON.parse(localStorage.getItem('pylon_gm'))||{};gm.games=x.games||{};gm.tab=x.tab||'plays'}catch(e){}
 const gmSave=()=>{try{localStorage.setItem('pylon_gm',JSON.stringify({games:gm.games,tab:gm.tab}))}catch(e){}};
@@ -754,14 +754,13 @@ function gmRead(text){
   const m=t.match(/\b(left|right) (end|tackle|guard)\b/i);if(m)return {kind:'run',dir:m[1].toLowerCase()};
   return /\brush\b/i.test(t)?{kind:'run',dir:''}:null;
 }
-function gmJudge(g,text,when){
+function gmJudge(g,text){
   const k=gmKey(g),p=gm.pick[k],r=gmRead(text);
   if(r)gm.open[k]=Date.now()+GM_WINDOW;
   if(!p||!r)return;
   delete gm.pick[k];
   const out={call:p.call,text:String(text).slice(0,120),pts:0};
   if(r==='void')out.note='Kick or clock play, no score';
-  else if(when&&p.at>when-GM_LATE)out.note='Too close to the snap, no score';
   else{
     const [kind,dir]=p.call.split('-'),s=gm.games[k]||(gm.games[k]={pts:0,n:0,hit:0,streak:0,best:0});
     if(kind===r.kind)out.pts=dir===r.dir?3:1;
@@ -1006,7 +1005,7 @@ function handlePlay(g,p,fire){
   if(old){if(tx.length>old.text.length)old.text=tx.slice(0,170);return}
   g.log.unshift({q,c,d:st.down||0,dist:st.distance||0,spot:st.possessionText||'',team:type==='TURN'?OFF:team,text:tx.slice(0,170),type});
   if(g.log.length>400)g.log.length=400;
-  if(fire)gmJudge(g,tx,Date.parse(p.wallclock)||0);
+  if(fire)gmJudge(g,tx);
   if(fire&&p.wallclock){const d=Date.now()-Date.parse(p.wallclock);if(d>-5000&&d<600000)lagMs=lagMs==null?d:Math.round(lagMs*.6+d*.4)}
   if(!fire)return;
   const names=[];
@@ -1228,7 +1227,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 21</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 22</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}

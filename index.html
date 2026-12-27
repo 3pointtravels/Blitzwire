@@ -46,7 +46,7 @@ h1,h2,h3{margin:0;font-family:var(--head);font-weight:700}
 .sit{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;padding:30px var(--g) 22px}.sit b{font:700 clamp(44px,13.5vw,72px)/.88 var(--head);letter-spacing:-.065em}.sit span{text-align:right;max-width:120px}
 .field{display:block;width:100%}.field text{font-family:var(--head)}.mv{animation:mvb .9s cubic-bezier(.2,.8,.2,1)}@keyframes mvb{from{transform:translateX(var(--dx))}to{transform:none}}
 .ball{display:none}
-/* last plays and call the play */
+/* last plays */
 .gmsw,.utabs{display:flex;gap:26px;padding:0 var(--g);border-bottom:1px solid var(--line);margin-top:14px}
 .gmsw button,.utabs button{font:700 17px/1 var(--head);letter-spacing:-.03em;color:var(--mut);padding:19px 0 17px;border-bottom:2px solid transparent;margin-bottom:-1px}.gmsw button.on,.utabs button.on{color:var(--txt);border-color:var(--red)}
 .recent{padding:0 var(--g)}.rp1{display:grid;grid-template-columns:76px 1fr;padding:15px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--mut)}.rp1:last-child{border:0}.rp1 i{font:500 11px/1.85 var(--mono);letter-spacing:.05em;color:var(--mut)}.rp1.td i{color:var(--red)}
@@ -141,6 +141,7 @@ path[fill="#FF5A1F"]{fill:#00E5FF}.pw b,.pw em,.pw2 b{color:#00E5FF}
 #fx .fs span{font-size:0;margin:0}
 #fx .fs span .bd{width:64px;height:64px;margin:0}
 .bar>*{white-space:nowrap}.bar button{flex:none}#livecount{white-space:nowrap}
+.gmsw b{font:700 15px/1 var(--head);letter-spacing:-.03em;padding:14px 0 11px;border-bottom:2px solid var(--red);margin-bottom:-1px}
 </style>
 </head>
 <body>
@@ -244,7 +245,7 @@ function step(g){
   play(g);
   if(g.last){g.log.unshift({q:q0,c:c0,d:d0,dist:dist0,spot:spotTxt(g,me0,yl0),team:tm(g,me0),text:g.last,type:g._t});if(g.log.length>40)g.log.pop();
     // demo plays carry no direction, so make one up to score the pick
-    if(gm.pick[gmKey(g)])gmJudge(g,/pass/i.test(g.last)?'pass '+(Math.random()<.75?'short':'deep')+' '+g.last:/rush/i.test(g.last)?g.last+(Math.random()<.34?' up the middle':Math.random()<.5?' left end':' right tackle'):g.last)}
+  }
   else g.last=prev;
 }
 function play(g){
@@ -494,64 +495,7 @@ function planView(){
   ${R('NEXT','Push notifications','Touchdown and red zone alerts with the app closed.')}
   ${R('NEXT','Logos and video','Team badges here are placeholders. Real logos and game video need licenses.')}</div>`}`;
 }
-// ---------- call the next play (solo, kept on this phone) ----------
-const GM_WINDOW=20000;
-let gm={tab:'plays',games:{},pick:{},res:{},open:{}};
-try{const x=JSON.parse(localStorage.getItem('pylon_gm'))||{};gm.games=x.games||{};gm.tab=x.tab||'plays'}catch(e){}
-const gmSave=()=>{try{localStorage.setItem('pylon_gm',JSON.stringify({games:gm.games,tab:gm.tab}))}catch(e){}};
-const gmKey=g=>mode==='live'?'L'+g.eid:'D'+g.id;
-const GM_NAME={'run-left':'run left','run-middle':'run middle','run-right':'run right','pass-short':'short pass','pass-deep':'deep pass'};
-// what actually happened: {kind,dir}, 'void' for a kick and the like, null when the play doesn't count
-function gmRead(text){
-  const t=String(text||'');
-  if(/no play/i.test(t))return null;
-  if(/punts|field goal|kicks|extra point|kneels|spiked|two-point/i.test(t))return 'void';
-  if(/sacked|scrambles/i.test(t))return {kind:'pass',dir:''};
-  if(/\bpass\b/i.test(t)){const m=t.match(/\b(short|deep)\b/i);return {kind:'pass',dir:m?m[1].toLowerCase():''}}
-  if(/up the middle/i.test(t))return {kind:'run',dir:'middle'};
-  const m=t.match(/\b(left|right) (end|tackle|guard)\b/i);if(m)return {kind:'run',dir:m[1].toLowerCase()};
-  return /\brush\b/i.test(t)?{kind:'run',dir:''}:null;
-}
-function gmJudge(g,text){
-  const k=gmKey(g),p=gm.pick[k],r=gmRead(text);
-  if(r)gm.open[k]=Date.now()+GM_WINDOW;
-  if(!p||!r)return;
-  delete gm.pick[k];
-  const out={call:p.call,text:String(text).slice(0,120),pts:0};
-  if(r==='void')out.note='Kick or clock play, no score';
-  else{
-    const [kind,dir]=p.call.split('-'),s=gm.games[k]||(gm.games[k]={pts:0,n:0,hit:0,streak:0,best:0});
-    if(kind===r.kind)out.pts=dir===r.dir?3:1;
-    s.name=g.a+' at '+g.h;s.demo=mode!=='live';s.ts=Date.now();s.n++;s.pts+=out.pts;
-    if(out.pts){s.hit++;s.streak++;s.best=Math.max(s.best,s.streak)}else s.streak=0;
-    gmSave();
-  }
-  gm.res[k]=out;
-}
-const gmLeft=g=>mode==='live'?Math.max(0,Math.ceil(((gm.open[gmKey(g)]||0)-Date.now())/1000)):0;
-// before the first new play we see there is no window to close, so picks stay open
-const gmLocked=g=>mode==='live'&&gm.open[gmKey(g)]!==undefined&&!gmLeft(g);
-function gmPick(id,call){
-  const g=games[id];if(!g||g.final||g.pre||gmLocked(g))return;
-  const k=gmKey(g);gm.pick[k]={call,at:Date.now()};delete gm.res[k];
-  cur=id;pinned=true;render();
-}
-function gmPane(g){
-  const k=gmKey(g),p=gm.pick[k],r=gm.res[k],s=gm.games[k]||{pts:0,streak:0},lk=gmLocked(g),left=gmLeft(g);
-  const B=(c,l)=>`<button class="k ${p&&p.call===c?'on':''}" data-call="${c}" data-g="${g.id}">${l}</button>`;
-  const res=r?`<div class="gmres ${r.pts?'hit':r.note?'':'miss'}"><b>${r.note?'\u00d7':r.pts?'+'+r.pts:'0'}</b><span><strong>${r.note||(r.pts===3?'Nailed it.':r.pts?'Right call, wrong spot.':'Missed.')}</strong> You said ${GM_NAME[r.call]}. ${esc(r.text)}</span></div>`:'';
-  const mineAll=Object.values(gm.games).filter(x=>!!x.demo===(mode!=='live')).sort((a,b)=>b.ts-a.ts);
-  const board=mineAll.length?`<label>YOUR GAMES · ${mineAll.reduce((n,x)=>n+x.pts,0)} PTS ALL TOGETHER</label>${mineAll.slice(0,6).map(x=>`<div class="gmrow"><span>${esc(x.name)}<small>${x.hit} of ${x.n} right · best streak ${x.best}</small></span><em>${x.pts}</em></div>`).join('')}`:'';
-  return `<div class="gm ${lk?'locked':''}" data-gm="${g.id}">${res}<h3>Call the next play<span class="gmcd">${lk?(p?'Locked in':'Locked'):left?'Locks in 0:'+String(left).padStart(2,'0'):p?'Picked':'Open'}</span></h3>
-  <label>RUN</label><div class="r r3">${B('run-left','Left')}${B('run-middle','Middle')}${B('run-right','Right')}</div>
-  <label>PASS</label><div class="r r2">${B('pass-short','Short')}${B('pass-deep','Deep')}</div>
-  <div class="me"><div>This game <em>${s.pts} pts</em></div><div>Streak <em>${s.streak}</em></div></div>
-  <div class="how">1 point for run or pass, 3 if the spot is right too. Saved on this phone.</div>${board}</div>`;
-}
-const gmUnder=g=>`<div class="gmsw"><button data-gmtab="plays" class="${gm.tab==='play'?'':'on'}">Last plays</button><button data-gmtab="play" class="${gm.tab==='play'?'on':''}">Call the play</button></div>${gm.tab==='play'?gmPane(g):recentPlays(g)}`;
-setInterval(()=>{const el=document.querySelector('.gm');if(!el)return;const g=games[+el.dataset.gm];if(!g)return;
-  const lk=gmLocked(g),left=gmLeft(g),p=gm.pick[gmKey(g)],t=el.querySelector('.gmcd');
-  el.classList.toggle('locked',lk);t.textContent=lk?(p?'Locked in':'Locked'):left?'Locks in 0:'+String(left).padStart(2,'0'):p?'Picked':'Open';},250);
+const gmUnder=g=>`<div class="gmsw"><b>Last plays</b></div>${recentPlays(g)}`;
 // last few plays, shown right under the field
 function recentPlays(g){
   const L=[];
@@ -617,11 +561,9 @@ document.querySelector('.ticker').addEventListener('mouseenter',()=>{if(matchMed
 document.querySelector('.ticker').addEventListener('mouseleave',()=>tkHold(false));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tkLayout);
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-open],[data-rejoin],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-call],[data-gmtab],[data-mdel],[data-more],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-open],[data-rejoin],[data-back],[data-dtab],[data-pf],[data-jump],[data-pin],[data-mode],[data-bt],[data-tl],[data-mdel],[data-more],#slgo,#slrf,#slclr,#madd,#bnx,#fp,#imp,#demo');if(!t)return;
   const d=t.dataset;
-  if(d.call){gmPick(+d.g,d.call)}
-  else if(d.gmtab){gm.tab=d.gmtab;gmSave();render()}
-  else if(d.tab){tab=d.tab;detail=null;render();scrollTo(0,0)}
+  if(d.tab){tab=d.tab;detail=null;render();scrollTo(0,0)}
   else if(d.bt){bt=d.bt;render()}
   else if(d.more){moreOpen=!moreOpen;render()}
   else if(d.tl!==undefined){tl=d.tl;render();scrollTo(0,0)}
@@ -763,7 +705,6 @@ function handlePlay(g,p,fire){
   if(old){if(tx.length>old.text.length)old.text=tx.slice(0,170);return}
   g.log.unshift({q,c,d:st.down||0,dist:st.distance||0,spot:st.possessionText||'',team:type==='TURN'?OFF:team,text:tx.slice(0,170),type});
   if(g.log.length>400)g.log.length=400;
-  if(fire)gmJudge(g,tx);
   if(fire&&p.wallclock){const d=Date.now()-Date.parse(p.wallclock);if(d>-5000&&d<600000)lagMs=lagMs==null?d:Math.round(lagMs*.6+d*.4)}
   if(!fire)return;
   const names=[];
@@ -985,7 +926,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 25</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 26</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}
@@ -1056,7 +997,7 @@ manualTeamView=()=>{
 };
 teamView=()=>{
   if(mode!=='live')return T1('My team','Demo roster')+manualTeamView();
-  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 25</div>';
+  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 26</div>';
   if(sleeper.leagues.length){const L=sleeper.leagues[+tl];return T1(tl!=='all'&&L?'League':'Leagues',tl!=='all'&&L?esc(L.name):sleeper.leagues.length+' connected')+sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'')+foot}
   return (roster.length?T1('My team','Live fantasy points')+manualTeamView()+sleeperImportCard():T1('Add a team','Connect once, get alerts for your players')+sleeperImportCard()+manualAddCard())+foot;
 };

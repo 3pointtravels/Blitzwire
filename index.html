@@ -128,7 +128,7 @@ path[fill="#FF5A1F"]{fill:#00E5FF}.pw b,.pw em,.pw2 b{color:#00E5FF}
 .sp2 .ps{grid-column:2;margin-top:2px}
 .sp2 .sc,.sp2 .lead .sc,.sp2.sm .sc,.sp2.sm .lead .sc{font-size:40px;line-height:1}
 .sbh{min-height:44px;padding-top:0;padding-bottom:0}
-.sit{padding:9px var(--g);align-items:center}.sit b{font-size:30px;line-height:1;letter-spacing:-.045em}.sit span{max-width:none}.sit span br{display:none}.sit span.hot:after{content:""}
+.sit{padding:9px var(--g);align-items:center}.sit b{font-size:30px;line-height:1;letter-spacing:-.045em}.sit span{max-width:none}.sit span.hot:after{content:""}
 .sbd .gmsw{margin-top:0}.sbd .gmsw button{padding:13px 0 11px;font-size:15px;min-height:44px}
 .sbd .rp1,.sbd .rp1:first-child{display:grid;grid-template-columns:66px 1fr;padding:10px 0;font-size:14px;line-height:1.35}
 .sbd .rp1:first-child{font-size:15px;color:var(--txt)}.sbd .rp1:first-child i{margin:0}
@@ -142,6 +142,7 @@ path[fill="#FF5A1F"]{fill:#00E5FF}.pw b,.pw em,.pw2 b{color:#00E5FF}
 #fx .fs span .bd{width:64px;height:64px;margin:0}
 .bar>*{white-space:nowrap}.bar button{flex:none}#livecount{white-space:nowrap}
 .gmsw b{font:700 15px/1 var(--head);letter-spacing:-.03em;padding:14px 0 11px;border-bottom:2px solid var(--red);margin-bottom:-1px}
+.gmsw{gap:0;justify-content:space-between}.sbd .gmsw button,.gmsw button{font-size:14px;white-space:nowrap;min-height:44px;padding:13px 0 11px}
 </style>
 </head>
 <body>
@@ -180,7 +181,7 @@ function slRebuild(){slMap=new Map();sleeper.leagues.forEach((L,i)=>{L.ids.forEa
 try{bannerOff=localStorage.getItem('pylon_banner_off')==='1'}catch(e){}
 slRebuild();
 const pts={},feed=[],bump={};
-let bt='a',fxUntil=0,cur=0,lockUntil=0,pinned=false,tab='feed',detail=null,dtab='plays',pf='all',fantasyPriority=true,tick=0,ready=false,roster=[];
+let bt='a',fxUntil=0,cur=0,lockUntil=0,pinned=false,tab='feed',detail=null,dtab='plays',pf='last',fantasyPriority=true,tick=0,ready=false,roster=[];
 let rosterDemo=[],rosterLive=[];
 try{const s=localStorage.getItem('rz_roster');if(s)rosterDemo=JSON.parse(s)}catch(e){}
 try{const s=localStorage.getItem('pylon_roster_live');if(s)rosterLive=JSON.parse(s)}catch(e){}
@@ -416,7 +417,7 @@ function fieldSVG(g){
 }
 // ---------- views ----------
 function playRow(e){
-  return `<div class="pl ${e.type==='TD'?'sc2':''}" data-open="${e.gid}">${badge(e.team,'s')}<div class="tx">${e.mine?'<span class="tag r">YOUR PLAYER'+(e.nl>1?' · '+e.nl+' LEAGUES':'')+'</span> ':''}${e.type==='TD'?`<b>${esc(e.text)}</b>`:esc(e.text)}<small>${games[e.gid].a} @ ${games[e.gid].h} · Q${e.q} ${e.clock} · ${e.score}</small></div><span class="tg ${e.type}">${{TD:'TD',FG:'FG',TURN:'TURNOVER',BIG:'BIG PLAY',RZ:'RED ZONE'}[e.type]}</span></div>`;
+  return `<div class="pl ${e.type==='TD'?'sc2':''}" data-open="${e.gid}">${badge(e.team,'s')}<div class="tx">${e.mine?'<span class="tag r">YOUR PLAYER'+(e.nl>1?' · '+e.nl+' LEAGUES':'')+'</span> ':''}${e.type==='TD'?`<b>${esc(e.text)}</b>`:esc(e.text)}<small>${games[e.gid].a} @ ${games[e.gid].h} · ${qn(e)} ${e.clock} · ${e.score}</small></div><span class="tg ${e.type}">${{TD:'TD',FG:'FG',TURN:'TURNOVER',BIG:'BIG PLAY',RZ:'RED ZONE'}[e.type]}</span></div>`;
 }
 function cdText(iso){
   let t=Math.floor((new Date(iso).getTime()-Date.now())/1000);if(!(t>0))return 'Kickoff';
@@ -441,7 +442,7 @@ function feedView(){
   const g=games[cur],o=g.poss==='a'?'h':'a',hs=bump[g.id]===tick;
   const spot=spotTxt(g,g.poss,g.yl),goal=g.yl>=90&&g.dist>=100-g.yl;
   const dn=g.final?'Final':`${['','1st','2nd','3rd','4th'][g.down]} & ${goal?'Goal':g.dist} at ${spot}`;
-  const team=(s)=>{const A=tm(g,s),sc=s==='a'?g.as:g.hs,os=s==='a'?g.hs:g.as;return `<div class="tbar ${sc<os?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<div class="n">${NICK[A]}${g.poss===s&&!g.final?'<small><i class="ball"></i>Has the ball</small>':''}</div><div class="sc">${sc}</div></div>`};
+  const team=(s)=>{const A=tm(g,s),sc=s==='a'?g.as:g.hs,os=s==='a'?g.hs:g.as;return `<div class="tbar ${sc<os?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<div class="n">${NICK[A]}${g.poss===s&&!g.final?'<small><i class="ball"></i>Have the ball</small>':''}</div><div class="sc">${sc}</div></div>`};
   return bn+`<div class="sbd ${g.final?'':'mini'} ${hs?'bump':''}">
     <div class="sbh"><span class="live">${g.final?'Final':qn(g)+'&nbsp; '+fmt(g.clock)}</span><div class="seg"><button data-pin="0" class="${pinned?'':'on'}">Auto</button><button data-pin="1" class="${pinned?'on':''}">Pinned</button></div></div>
     ${team('a')}${team('h')}
@@ -495,13 +496,13 @@ function planView(){
   ${R('NEXT','Push notifications','Touchdown and red zone alerts with the app closed.')}
   ${R('NEXT','Logos and video','Team badges here are placeholders. Real logos and game video need licenses.')}</div>`}`;
 }
-const gmUnder=g=>`<div class="gmsw"><b>Last plays</b></div>${recentPlays(g)}`;
+const gmUnder=g=>`<div class="gmsw">${[['last','Last plays'],['all','All plays'],['score','Scoring'],['big','Big plays']].map(c=>`<button class="${pf===c[0]?'on':''}" data-pf="${c[0]}">${c[1]}</button>`).join('')}</div>${pf==='last'?recentPlays(g):playsPane(g).replace(/^<div class="chips">.*?<\/div>/,'')}`;
 // last few plays, shown right under the field
 function recentPlays(g){
   const L=[];
   for(const p of g.log){if(!L.some(x=>x.q===p.q&&x.c===p.c&&samePlay(x.text,p.text)))L.push(p);if(L.length===5)break}
   if(g.last&&!L.some(p=>samePlay(p.text,g.last))){L.unshift({q:g.q,c:g.clock,text:g.last});L.length=Math.min(L.length,5)}
-  return `<div class="recent">${L.map(p=>`<div class="rp1${p.type==='TD'?' td':''}"><i>Q${p.q} ${fmt(p.c)}</i><span>${esc(p.text)}</span></div>`).join('')}</div>`;
+  return `<div class="recent">${L.map(p=>`<div class="rp1${p.type==='TD'?' td':''}"><i>${qn(p)} ${fmt(p.c)}</i><span>${esc(p.text)}</span></div>`).join('')}</div>`;
 }
 // ----- game detail -----
 function tbl(h,rows){return `<table class="tb"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i===r.length-1&&h[h.length-1]==='T'?'b':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
@@ -509,7 +510,7 @@ function detailView(g){
   const hs=bump[g.id]===tick,l=g.as<g.hs?'a':g.hs<g.as?'h':'';
   const head=`<div class="dh"><button data-back="1" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div>${g.a} at ${g.h}<small>${status(g)}${!g.final&&g.yl>=80?' · Red zone':''}</small></div></div>`;
   const half=s=>{const A=tm(g,s);return `<div class="h ${!g.pre&&l===s?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<b>${NICK[A]}</b>${g.pre?'':`<div class="big">${s==='a'?g.as:g.hs}</div>`}</div>`};
-  const bar2=s=>{const A=tm(g,s);return `<div class="tbar ${l===s?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<div class="n">${NICK[A]}${g.poss===s?'<small><i class="ball"></i>Has the ball</small>':''}</div><div class="sc">${s==='a'?g.as:g.hs}</div></div>`};
+  const bar2=s=>{const A=tm(g,s);return `<div class="tbar ${l===s?'lose':''}" style="--p:${pc(A)}">${badge(A,'l')}<div class="n">${NICK[A]}${g.poss===s?'<small><i class="ball"></i>Have the ball</small>':''}</div><div class="sc">${s==='a'?g.as:g.hs}</div></div>`};
   const sb=`<div class="card ${g.pre||g.final?'':'mini'} ${hs?'bump':''}"><div class="po d">${g.pre||g.final?half('a')+half('h'):`<div style="grid-column:1/3">${bar2('a')}${bar2('h')}</div>`}${g.pre?`<div class="mid"><small>Kickoff in<br>${esc(g.when||'')}</small><span id="cdn" data-t="${esc(g.date||'')}">${cdText(g.date)}</span></div>`:''}</div>
   ${(g.final||g.pre)?'':`<div class="down">${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist} at ${spotTxt(g,g.poss,g.yl)}${g.yl>=80?'<span class="rz">Red zone</span>':''}</div>${fieldSVG(g)}${gmUnder(g)}`}
   <div class="utabs"><button data-dtab="plays" class="${dtab==='plays'?'on':''}">Plays</button><button data-dtab="box" class="${dtab==='box'?'on':''}">Box score</button></div>`;
@@ -519,7 +520,7 @@ function playsPane(g){
   const f={all:()=>true,score:p=>p.type==='TD'||p.type==='FG',big:p=>p.type==='TD'||p.type==='BIG'||p.type==='TURN'}[pf];
   const list=g.log.filter(f).slice(0,80);
   return `<div class="chips">${[['all','All plays'],['score','Scoring'],['big','Big plays']].map(c=>`<button class="chip ${pf===c[0]?'on':''}" data-pf="${c[0]}">${c[1]}</button>`).join('')}</div>`+
-  (list.map(p=>`<div class="pl ${p.type==='TD'?'sc2':''}" style="cursor:default"><div class="stc" style="width:52px;font-size:11px;font-weight:700;color:var(--mut)">Q${p.q}<br>${fmt(p.c)}</div><div class="tx">${p.type==='TD'?`<b>${esc(p.text)}</b>`:esc(p.text)}<small>${p.d>0&&p.d<5?['','1st','2nd','3rd','4th'][p.d]+' & '+p.dist+' at '+esc(p.spot)+' · ':''}${p.team}</small></div>${p.type?`<span class="tg ${p.type}">${{TD:'TD',FG:'FG',TURN:'TURNOVER',BIG:'BIG PLAY'}[p.type]}</span>`:''}</div>`).join('')||`<div class="pad note">${g.pre?'This game has not started yet.':g.live&&!g.sumDone?'Loading plays.':'No plays match yet.'}</div>`);
+  (list.map(p=>`<div class="pl ${p.type==='TD'?'sc2':''}" style="cursor:default"><div class="stc" style="width:52px;font-size:11px;font-weight:700;color:var(--mut)">${qn(p)}<br>${fmt(p.c)}</div><div class="tx">${p.type==='TD'?`<b>${esc(p.text)}</b>`:esc(p.text)}<small>${p.d>0&&p.d<5?['','1st','2nd','3rd','4th'][p.d]+' & '+p.dist+' at '+esc(p.spot)+' · ':''}${p.team}</small></div>${p.type?`<span class="tg ${p.type}">${{TD:'TD',FG:'FG',TURN:'TURNOVER',BIG:'BIG PLAY'}[p.type]}</span>`:''}</div>`).join('')||`<div class="pad note">${g.pre?'This game has not started yet.':g.live&&!g.sumDone?'Loading plays.':'No plays match yet.'}</div>`);
 }
 const teamChips=g=>`<div class="chips">${['a','h'].map(s=>`<button class="chip ${bt===s?'on':''}" data-bt="${s}">${tm(g,s)} ${NICK[tm(g,s)]||''}</button>`).join('')}</div>`;
 function boxPane(g){
@@ -574,7 +575,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='slrf'){sleeperRefresh().then(()=>{slMsg='Updated just now';render()}).catch(()=>{slMsg='Could not reach Sleeper. Try again.';render()});slMsg='Refreshing.';render()}
   else if(t.id==='slclr'){sleeper.leagues=sleeper.leagues.filter(L=>L.src==='manual');sleeper.user='';sleeper.uid='';sleeper.at=0;tl='all';slMsg='';slSave();slRebuild();render()}
   else if(d.mode){setMode(d.mode==='toggle'?(mode==='live'?'demo':'live'):d.mode)}
-  else if(d.open!==undefined){detail=+d.open;dtab=d.stats?'box':'plays';pf='all';bt='a';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
+  else if(d.open!==undefined){detail=+d.open;dtab=d.stats?'box':'plays';pf='last';bt='a';render();scrollTo(0,0);const gg=games[detail];if(gg&&gg.live&&!gg.pre&&!gg.sumDone)loadSummary(gg).then(()=>render()).catch(()=>{})}
   else if(d.rejoin){detail=null;tab='feed';pinned=false;lockUntil=0;let b=cur;games.forEach(g=>{if(!g.pre&&!g.final&&(!games[b]||games[b].final||g.heat>games[b].heat))b=g.id});cur=b;render();scrollTo(0,0)}
   else if(d.back){detail=null;render()}
   else if(d.dtab){dtab=d.dtab;render()}
@@ -926,7 +927,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 26</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 27</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}
@@ -954,12 +955,12 @@ const isOn=g=>!g.pre&&!g.final;
 const TN={TD:'Touchdown',FG:'Field goal',TURN:'Turnover',BIG:'Big play',RZ:'Red zone'};
 const lead=g=>g.as>g.hs?'a':g.hs>g.as?'h':(g.poss||'a');
 const T1=(h,p)=>`<header class="pt"><h1>${h}</h1><p class="m">${p}</p></header>`;
-const splitV=(g,c='',open)=>{const L=lead(g),side=s=>{const A=tm(g,s),t=open?'button':'div';return `<${t} class="${L===s?'lead':''}" style="--p:${pc(A)}" ${open?`data-open="${g.id}" data-stats="1"`:''}><div>${badge(A,'l')}<div class="nm">${NICK[A]||A}</div>${isOn(g)&&g.poss===s?'<div class="ps">Has the ball</div>':''}</div>${g.pre?'':`<div class="sc">${s==='a'?g.as:g.hs}</div>`}</${t}>`};return `<div class="sp2 ${g.pre?'e':L} ${c}">${side('a')}${side('h')}</div>`};
-const sitV=g=>deadBall(g)?`<div class="sit"><b>${deadBall(g)}</b></div>`:`<div class="sit"><b>${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist}</b><span class="m ${g.yl>=80?'hot':''}">${g.yl>=80?'Red zone<br>':''}at ${spotTxt(g,g.poss,g.yl)}</span></div>`;
+const splitV=(g,c='',open)=>{const L=lead(g),side=s=>{const A=tm(g,s),t=open?'button':'div';return `<${t} class="${L===s?'lead':''}" style="--p:${pc(A)}" ${open?`data-open="${g.id}" data-stats="1"`:''}><div>${badge(A,'l')}<div class="nm">${NICK[A]||A}</div>${isOn(g)&&g.poss===s?'<div class="ps">Have the ball</div>':''}</div>${g.pre?'':`<div class="sc">${s==='a'?g.as:g.hs}</div>`}</${t}>`};return `<div class="sp2 ${g.pre?'e':L} ${c}">${side('a')}${side('h')}</div>`};
+const sitV=g=>deadBall(g)?`<div class="sit"><b>${deadBall(g)}</b></div>`:`<div class="sit"><b>${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist}</b><span class="m ${g.yl>=80?'hot':''}">${g.yl>=80?'Red zone · ':''}at ${spotTxt(g,g.poss,g.yl)}</span></div>`;
 const gameRow=g=>{const l=g.as<g.hs?'a':g.hs<g.as?'h':'';const t=s=>`<div class="t ${!g.pre&&l===s?'lose':''}">${badge(tm(g,s))}${NICK[tm(g,s)]||tm(g,s)}${g.pre?'':`<s>${s==='a'?g.as:g.hs}</s>`}</div>`;
   return `<button class="gr" data-open="${g.id}" ${g.pre?'':'data-stats="1"'}><span class="m ${isOn(g)?'hot':''}">${g.pre?esc(g.when||'Soon'):g.final?'Final':qn(g)+'<br>'+fmt(g.clock)}</span><span class="tt">${t('a')}${t('h')}</span></button>`};
 const byDate=(a,b)=>String(a.date).localeCompare(String(b.date));
-playRow=e=>`<button class="ev ${e.type}" data-open="${e.gid}"><b>${TN[e.type]}</b><span>${e.mine?'<span class="tag r">Your player'+(e.nl>1?' · '+e.nl+' leagues':'')+'</span> ':''}${esc(e.text)}<span class="m">${e.team} · Q${e.q} ${e.clock} · ${e.score}</span></span></button>`;
+playRow=e=>`<button class="ev ${e.type}" data-open="${e.gid}"><b>${TN[e.type]}</b><span>${e.mine?'<span class="tag r">Your player'+(e.nl>1?' · '+e.nl+' leagues':'')+'</span> ':''}${esc(e.text)}<span class="m">${e.team} · ${qn(e)} ${e.clock} · ${e.score}</span></span></button>`;
 feedView=()=>{
   if(!games[cur]||(mode==='live'&&!games.some(x=>x.inp)))return waitView();
   const g=games[cur],on=games.filter(isOn),rz=on.filter(x=>x.yl>=80),my=roster.reduce((t,n)=>{const f=findPlayer(n);return t+(f?pts[f.name]||0:0)},0);
@@ -984,9 +985,9 @@ scoresView=()=>{
   (fin.length?`<section class="card"><div class="hd"><h2>Final</h2></div>${fin.map(gameRow).join('')}</section>`:'')+[...days].map(([d,L])=>`<section class="card"><div class="hd"><h2>${d}</h2></div>${L.map(gameRow).join('')}</section>`).join('');
 };
 detailView=g=>{
-  const pane=dtab==='plays'?playsPane(g):boxPane(g);
-  return `<div class="back"><button data-back="1">Back</button><span class="m ${isOn(g)?'hot':''}">${status(g)}</span></div>${splitV(g,g.pre?'sm':'')}${g.pre?`<div class="pt" style="padding-bottom:18px"><p class="m" style="margin:0;padding:0">Kickoff in</p></div><span class="cdn" id="cdn" data-t="${esc(g.date)}">${cdText(g.date)}</span>`:isOn(g)?sitV(g)+fieldSVG(g)+gmUnder(g):''}
-  <div class="utabs"><button data-dtab="plays" class="${dtab==='plays'?'on':''}">Plays</button><button data-dtab="box" class="${dtab==='box'?'on':''}">Box score</button></div><div class="pane">${pane}</div>${games.some(isOn)?'<div class="rj"><button data-rejoin="1">Back to live</button></div>':''}`;
+  const pane=dtab==='plays'?'':boxPane(g);
+  return `<div class="back"><button data-back="1">Back</button><span class="m ${isOn(g)?'hot':''}">${status(g)}</span><button data-dtab="${dtab==='plays'?'box':'plays'}">${dtab==='plays'?'Box score':'Plays'}</button></div>${splitV(g,g.pre?'sm':'')}${g.pre?`<div class="pt" style="padding-bottom:18px"><p class="m" style="margin:0;padding:0">Kickoff in</p></div><span class="cdn" id="cdn" data-t="${esc(g.date)}">${cdText(g.date)}</span>`:isOn(g)?sitV(g)+fieldSVG(g):''}${g.pre||dtab!=='plays'?'':gmUnder(g)}
+  <div class="pane">${pane}</div>${games.some(isOn)?'<div class="rj"><button data-rejoin="1">Back to live</button></div>':''}`;
 };
 const cutIn=()=>`<div class="row" id="fp" style="cursor:pointer"><span style="flex:1">Cut in when my players score</span><div class="seg"><button class="${fantasyPriority?'on':''}">On</button><button class="${fantasyPriority?'':'on'}">Off</button></div></div>`;
 manualTeamView=()=>{
@@ -997,7 +998,7 @@ manualTeamView=()=>{
 };
 teamView=()=>{
   if(mode!=='live')return T1('My team','Demo roster')+manualTeamView();
-  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 26</div>';
+  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 27</div>';
   if(sleeper.leagues.length){const L=sleeper.leagues[+tl];return T1(tl!=='all'&&L?'League':'Leagues',tl!=='all'&&L?esc(L.name):sleeper.leagues.length+' connected')+sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'')+foot}
   return (roster.length?T1('My team','Live fantasy points')+manualTeamView()+sleeperImportCard():T1('Add a team','Connect once, get alerts for your players')+sleeperImportCard()+manualAddCard())+foot;
 };

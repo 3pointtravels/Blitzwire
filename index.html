@@ -118,6 +118,28 @@ path[fill="#FF5A1F"]{fill:#00E5FF}.pw b,.pw em,.pw2 b{color:#00E5FF}
 .errb{margin:0 var(--g) 20px;padding:14px 0;border-top:1px solid var(--red);border-bottom:1px solid var(--red);color:var(--txt);font-size:14px}
 .cmp{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px;padding:10px var(--g);font-size:14px;border-top:1px solid var(--line)}.cmp span{text-align:center;color:var(--mut);font-size:12px}.cmp b:last-child{text-align:right}
 .lastp{padding:14px var(--g) 4px;font-size:16px;line-height:1.4}
+/* compact game screen: score, field and latest plays fit together */
+.sp2,.sp2.h,.sp2.e{grid-template-columns:1fr}
+.sp2>*,.sp2.sm>*{flex-direction:row;align-items:center;min-height:56px;padding:6px var(--g);gap:12px}
+.sp2>*>div:first-child{display:grid;grid-template-columns:44px 1fr;column-gap:12px;align-items:center;text-align:left}
+.sp2 .bd,.sp2 .lead .bd,.sp2.sm .bd,.sp2.sm .lead .bd{width:44px;height:44px;margin:0;grid-column:1;grid-row:1/3}
+.sp2 .nm,.sp2 .lead .nm{font-size:19px;grid-column:2}
+.sp2 .nm:last-child{grid-row:1/3}
+.sp2 .ps{grid-column:2;margin-top:2px}
+.sp2 .sc,.sp2 .lead .sc,.sp2.sm .sc,.sp2.sm .lead .sc{font-size:40px;line-height:1}
+.sbh{min-height:44px;padding-top:0;padding-bottom:0}
+.sit{padding:9px var(--g);align-items:center}.sit b{font-size:30px;line-height:1;letter-spacing:-.045em}.sit span{max-width:none}.sit span br{display:none}.sit span.hot:after{content:""}
+.sbd .gmsw{margin-top:0}.sbd .gmsw button{padding:13px 0 11px;font-size:15px;min-height:44px}
+.sbd .rp1,.sbd .rp1:first-child{display:grid;grid-template-columns:66px 1fr;padding:10px 0;font-size:14px;line-height:1.35}
+.sbd .rp1:first-child{font-size:15px;color:var(--txt)}.sbd .rp1:first-child i{margin:0}
+.sbd .rp1 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.bento{margin-top:20px}.bento button{min-height:104px}.bento button:first-child b,.bento b{font-size:44px}
+/* big play pop up: whole logo on screen, each score beside its logo */
+#fx .cc{justify-content:flex-end;padding-bottom:calc(132px + var(--safe-b))}
+#fx .cc .bd{position:static;width:min(100%,46vh,440px);height:auto;aspect-ratio:1;margin:auto auto;flex:0 1 auto;min-height:0}
+#fx .fs{justify-content:center;gap:18px}
+#fx .fs span{font-size:0;margin:0}
+#fx .fs span .bd{width:64px;height:64px;margin:0}
 </style>
 </head>
 <body>
@@ -940,7 +962,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 23</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 24</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}
@@ -978,7 +1000,7 @@ feedView=()=>{
   if(!games[cur]||(mode==='live'&&!games.some(x=>x.inp)))return waitView();
   const g=games[cur],on=games.filter(isOn),rz=on.filter(x=>x.yl>=80),my=roster.reduce((t,n)=>{const f=findPlayer(n);return t+(f?pts[f.name]||0:0)},0);
   const others=[...on.filter(x=>x!==g),...games.filter(x=>x.pre).sort(byDate).slice(0,2),...games.filter(x=>x.final&&x!==g).sort((a,b)=>byDate(b,a)).slice(0,3)];
-  return bannerHtml()+`<section class="sbd"><div class="sbh"><span class="live">${g.final?'Final':qn(g)+' '+fmt(g.clock)}</span><div class="seg"><button data-pin="0" class="${pinned?'':'on'}">Auto</button><button data-pin="1" class="${pinned?'on':''}">Pinned</button></div></div>${splitV(g)}${g.final?`<div class="lastp">${esc(g.last)}</div>`:sitV(g)+fieldSVG(g)+gmUnder(g)}<button class="cta" data-open="${g.id}">Plays and box score</button></section>
+  return `<section class="sbd"><div class="sbh"><span class="live">${g.final?'Final':qn(g)+' '+fmt(g.clock)}</span><div class="seg"><button data-pin="0" class="${pinned?'':'on'}">Auto</button><button data-pin="1" class="${pinned?'on':''}">Pinned</button></div></div>${splitV(g)}${g.final?`<div class="lastp">${esc(g.last)}</div>`:sitV(g)+fieldSVG(g)+gmUnder(g)}<button class="cta" data-open="${g.id}">Plays and box score</button></section>${bannerHtml()}
   <div class="bento"><button data-tab="team"><small>My team points</small><b>${my.toFixed(1)}</b></button><button data-tab="scores"><small>In the red zone</small><b>${rz.length} of ${on.length}</b></button></div>
   <section class="card"><div class="hd"><h2>Big plays</h2></div>${feed.filter(e=>e.type!=='RZ'||e.mine).slice(0,10).map(playRow).join('')||'<div class="pad note">Waiting for the first big play.</div>'}</section>
   ${others.length?`<section class="card"><div class="hd"><h2>Elsewhere</h2></div>${others.map(gameRow).join('')}</section>`:''}`;
@@ -1011,7 +1033,7 @@ manualTeamView=()=>{
 };
 teamView=()=>{
   if(mode!=='live')return T1('My team','Demo roster')+manualTeamView();
-  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 23</div>';
+  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 24</div>';
   if(sleeper.leagues.length){const L=sleeper.leagues[+tl];return T1(tl!=='all'&&L?'League':'Leagues',tl!=='all'&&L?esc(L.name):sleeper.leagues.length+' connected')+sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'')+foot}
   return (roster.length?T1('My team','Live fantasy points')+manualTeamView()+sleeperImportCard():T1('Add a team','Connect once, get alerts for your players')+sleeperImportCard()+manualAddCard())+foot;
 };

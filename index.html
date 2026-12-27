@@ -140,6 +140,7 @@ path[fill="#FF5A1F"]{fill:#00E5FF}.pw b,.pw em,.pw2 b{color:#00E5FF}
 #fx .fs{justify-content:center;gap:18px}
 #fx .fs span{font-size:0;margin:0}
 #fx .fs span .bd{width:64px;height:64px;margin:0}
+.bar>*{white-space:nowrap}.bar button{flex:none}#livecount{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -291,9 +292,31 @@ function score(g,me,kind,yards,w){
   emit(g,'TD',text,[w,P.QB],D);
   flip(g,me==='a'?'h':'a',25);clockTick(g,25);
 }
+// stoppages: a game sitting on one of these is not worth watching
+const STOP=/timeout|two[- ]minute warning|^end (of )?(the )?(quarter|half|game|period)|end quarter/i;
+const lastReal=g=>[g.last,...(g.log||[]).map(x=>x.text)].find(t=>t&&!STOP.test(t))||'';
+// the play that just ended a drive, so the old down and distance is not shown
+function deadBall(g){
+  if(g.pre||g.final)return '';
+  if(/halftime/i.test(g.when||''))return 'Halftime';
+  const t=lastReal(g);
+  if(/NULLIFIED|REVERSED|No Play/i.test(t))return '';
+  if(/field goal is GOOD/i.test(t))return 'Field goal good';
+  if(/field goal is (No Good|BLOCKED)/i.test(t))return 'No good';
+  if(/extra point|TWO-POINT CONVERSION/i.test(t))return 'Extra point';
+  if(/TOUCHDOWN/.test(t))return 'Touchdown';
+  if(/ punts /i.test(t))return 'Punt';
+  return '';
+}
+const isDead=g=>!!deadBall(g)||STOP.test(g.last||'');
 function heatOf(g){
   if(g.final||g.pre)return 0;
   let h=10+g.boost;g.boost*=.92;
+  if(isDead(g))return 1;
+  // tie breakers for when nothing big is happening
+  if(g.down>=3)h+=12;
+  if(g.yl>=50&&g.yl<80)h+=8;
+  if(Math.abs(g.as-g.hs)<=8)h+=6;
   if(g.yl>=80)h+=40+(g.yl>=90?15:0);
   const d=Math.abs(g.as-g.hs);
   if(g.q===4&&d<=8)h+=30;else if(g.q>=3&&d<=3)h+=10;
@@ -584,7 +607,7 @@ function render(){
     V.innerHTML=html;V._h=html;V._k=key;
     V.querySelectorAll('.strip,.chips').forEach((x,i)=>{if(pos[i])x.scrollLeft=pos[i]});
   }
-  const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>'+(lastPoll?' · '+Math.max(0,Math.round((Date.now()-lastPoll)/1000))+'s':'')+(lagMs!=null?' · lag '+Math.max(0,Math.round(lagMs/1000))+'s':''):'· Demo mode';
+  const nl=games.filter(g=>mode==='live'?g.inp:!g.final).length;$('livecount').textContent=nl+' live';const ml=$('modeLbl');if(ml)ml.innerHTML=mode==='live'?'· <b>Live ESPN</b>':'· Demo mode';
 }
 // ---------- events ----------
 const tkHold=on=>{if(tkAnim)on?tkAnim.pause():tkAnim.play()};
@@ -962,7 +985,7 @@ function teamView(){
   if(mode!=='live')return manualTeamView();
   const has=sleeper.leagues.length>0;
   if(!has)return sleeperImportCard()+manualAddCard()+(roster.length?manualTeamView():'');
-  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 24</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
+  return sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div><div class="note" style="text-align:center;padding:6px 0 20px">Blitzwire build 25</div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'');
 }
 const t0=Date.now();let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;const go=()=>{const e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(()=>e.remove(),700)}};setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}
@@ -981,7 +1004,7 @@ setInterval(()=>{
   if(mode==='demo')games.forEach(g=>{if(Math.random()<.85)step(g)});
   games.forEach(g=>{g.heat=heatOf(g)});
   if(!games[cur])cur=0;
-  if(games.length&&!pinned&&Date.now()>lockUntil){let b=cur;games.forEach(g=>{if(g.heat>games[b].heat+15)b=g.id});cur=b}
+  if(games.length&&!pinned&&Date.now()>lockUntil){let b=cur;const dead=games[cur].heat<=1;games.forEach(g=>{if(g.heat>games[b].heat+(dead?0:15))b=g.id});if(dead&&b!==cur)lockUntil=Date.now()+8000;cur=b}
   updateTicker();
   if(tab!=='plan'||detail!==null)autoRender();
 },1300);
@@ -991,7 +1014,7 @@ const TN={TD:'Touchdown',FG:'Field goal',TURN:'Turnover',BIG:'Big play',RZ:'Red 
 const lead=g=>g.as>g.hs?'a':g.hs>g.as?'h':(g.poss||'a');
 const T1=(h,p)=>`<header class="pt"><h1>${h}</h1><p class="m">${p}</p></header>`;
 const splitV=(g,c='',open)=>{const L=lead(g),side=s=>{const A=tm(g,s),t=open?'button':'div';return `<${t} class="${L===s?'lead':''}" style="--p:${pc(A)}" ${open?`data-open="${g.id}" data-stats="1"`:''}><div>${badge(A,'l')}<div class="nm">${NICK[A]||A}</div>${isOn(g)&&g.poss===s?'<div class="ps">Has the ball</div>':''}</div>${g.pre?'':`<div class="sc">${s==='a'?g.as:g.hs}</div>`}</${t}>`};return `<div class="sp2 ${g.pre?'e':L} ${c}">${side('a')}${side('h')}</div>`};
-const sitV=g=>`<div class="sit"><b>${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist}</b><span class="m ${g.yl>=80?'hot':''}">${g.yl>=80?'Red zone<br>':''}at ${spotTxt(g,g.poss,g.yl)}</span></div>`;
+const sitV=g=>deadBall(g)?`<div class="sit"><b>${deadBall(g)}</b></div>`:`<div class="sit"><b>${['','1st','2nd','3rd','4th'][g.down]} & ${g.yl>=90&&g.dist>=100-g.yl?'Goal':g.dist}</b><span class="m ${g.yl>=80?'hot':''}">${g.yl>=80?'Red zone<br>':''}at ${spotTxt(g,g.poss,g.yl)}</span></div>`;
 const gameRow=g=>{const l=g.as<g.hs?'a':g.hs<g.as?'h':'';const t=s=>`<div class="t ${!g.pre&&l===s?'lose':''}">${badge(tm(g,s))}${NICK[tm(g,s)]||tm(g,s)}${g.pre?'':`<s>${s==='a'?g.as:g.hs}</s>`}</div>`;
   return `<button class="gr" data-open="${g.id}" ${g.pre?'':'data-stats="1"'}><span class="m ${isOn(g)?'hot':''}">${g.pre?esc(g.when||'Soon'):g.final?'Final':qn(g)+'<br>'+fmt(g.clock)}</span><span class="tt">${t('a')}${t('h')}</span></button>`};
 const byDate=(a,b)=>String(a.date).localeCompare(String(b.date));
@@ -1033,7 +1056,7 @@ manualTeamView=()=>{
 };
 teamView=()=>{
   if(mode!=='live')return T1('My team','Demo roster')+manualTeamView();
-  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 24</div>';
+  const foot='<div class="note" style="text-align:center;padding:16px 0 24px">Blitzwire build 25</div>';
   if(sleeper.leagues.length){const L=sleeper.leagues[+tl];return T1(tl!=='all'&&L?'League':'Leagues',tl!=='all'&&L?esc(L.name):sleeper.leagues.length+' connected')+sleeperView()+sleeperImportCard()+`<div class="more"><button class="btn alt" data-more="1">${moreOpen?'Hide':'Add another team'}</button></div>`+(moreOpen?manualAddCard()+(roster.length?manualTeamView():''):'')+foot}
   return (roster.length?T1('My team','Live fantasy points')+manualTeamView()+sleeperImportCard():T1('Add a team','Connect once, get alerts for your players')+sleeperImportCard()+manualAddCard())+foot;
 };
